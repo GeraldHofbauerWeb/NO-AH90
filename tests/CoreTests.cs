@@ -172,16 +172,16 @@ namespace NOAH90.Tests
 
     // Seb, 2026-12-06: the VL-49's 12.7 mm rotary turret under the nose, own
     // copy with the door gun's RCS, preselected; 0.4.0: first in the menu,
-    // cannot hit the helicopter, safe and stowed with the gear down; 0.5.0:
-    // "Chin Turret" like the Chicane's, behind the sensor bulge, the 0.4.0
-    // position kept as the alternate.
+    // cannot hit the helicopter; 0.5.0: "Chin Turret" like the Chicane's,
+    // 2000 rounds, the 0.4.0 position kept as the alternate; 0.6.0: ahead of
+    // the nose gear well, no gear safety or stowing (vanilla again).
     public class ChinTurretTests
     {
         private const float Precision = 1e-4f;
 
         public static IEnumerable<object[]> Placements()
         {
-            yield return new object[] { ChinTurret.BehindSensor };
+            yield return new object[] { ChinTurret.AheadOfGearWell };
             yield return new object[] { ChinTurret.Alternate };
         }
 
@@ -226,20 +226,17 @@ namespace NOAH90.Tests
         }
 
         [Fact]
-        public void SafeWithTheGearDown()
+        public void AheadOfTheGearWellIsTheOneInUse()
         {
-            Assert.True(ChinTurret.GearSafety);
-        }
-
-        [Fact]
-        public void BehindTheSensorBulgeIsTheOneInUse()
-        {
-            Assert.Same(ChinTurret.BehindSensor, ChinTurret.Placement);
-            // 20 cm further back than 0.4.0, which is kept as the alternate.
-            Assert.Equal(ChinTurret.Alternate.Z - 0.2f, ChinTurret.BehindSensor.Z, Precision);
-            // The front edge ends at the sensor face instead of covering it.
-            Assert.True(ChinTurret.BehindSensor.FrontEdgeZ <= ChinTurret.SensorFaceZ + 0.005f);
-            Assert.True(ChinTurret.Alternate.FrontEdgeZ > ChinTurret.SensorFaceZ);
+            Assert.Same(ChinTurret.AheadOfGearWell, ChinTurret.Placement);
+            // Further back than 0.4.0 (kept as the alternate) and clear of the
+            // sensor face of the bulge, which the turret covered at z 5.40 and 5.60.
+            Assert.True(ChinTurret.AheadOfGearWell.Z < ChinTurret.Alternate.Z - 0.4f);
+            Assert.True(ChinTurret.AheadOfGearWell.FrontEdgeZ < ChinTurret.SensorFaceZ - 0.4f);
+            // Between the cockpit part and the gear well: front edge short of the
+            // part, rear edge at most a few centimetres past the well's lip.
+            Assert.True(ChinTurret.AheadOfGearWell.FrontEdgeZ < ChinTurret.CockpitPartRearZ);
+            Assert.True(ChinTurret.AheadOfGearWell.RearEdgeZ > ChinTurret.GearWellLipZ - 0.03f);
         }
 
         [Theory]
@@ -250,19 +247,22 @@ namespace NOAH90.Tests
             Assert.True(p.MountY > p.HullUndersideY);
             Assert.True(p.MountY <= p.CockpitInteriorLowY);
             // Clear of the small cockpit part reaching down at z 5.145-5.194:
-            // either entirely in front of it or below it.
-            Assert.True(p.RearEdgeZ > ChinTurret.CockpitPartFrontZ || p.MountY <= ChinTurret.CockpitPartLowY);
-            // Never in the way of the extended nose gear, and clear of the
-            // ground by at least what Seb accepted in 0.4.0.
-            Assert.True(p.GapToNoseWheel > 0.5f);
+            // entirely in front of it, behind it or below it.
+            Assert.True(p.RearEdgeZ > ChinTurret.CockpitPartFrontZ || p.FrontEdgeZ < ChinTurret.CockpitPartRearZ
+                || p.MountY <= ChinTurret.CockpitPartLowY);
+            // Never in the way of the nose wheel, extended or retracted, and
+            // clear of the ground by at least what Seb accepted in 0.4.0.
+            Assert.True(p.GapToNoseWheel > 0.25f);
+            Assert.True(p.RearEdgeZ - ChinTurret.RetractedWheelFrontZ > 0.25f);
             Assert.True(p.GroundClearance >= 0.18f);
         }
 
         [Fact]
         public void TheNumbersOfBothPlacements()
         {
-            Assert.Equal(-1.941f, ChinTurret.BehindSensor.MountY, Precision);
-            Assert.Equal(-2.588f, ChinTurret.BehindSensor.TurretBottomY, Precision);
+            Assert.Equal(-1.856f, ChinTurret.AheadOfGearWell.MountY, Precision);
+            Assert.Equal(-2.503f, ChinTurret.AheadOfGearWell.TurretBottomY, Precision);
+            Assert.True(ChinTurret.AheadOfGearWell.GroundClearance > 0.27f);
             Assert.Equal(-1.942f, ChinTurret.Alternate.MountY, Precision);
             Assert.Equal(-2.589f, ChinTurret.Alternate.TurretBottomY, Precision);
         }

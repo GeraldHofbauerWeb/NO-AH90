@@ -140,7 +140,6 @@ namespace NOAH90.Game
             Reflect.Set(cone, "exclusion", true);
             FiringCone[] cones = Reflect.Get<FiringCone[]>(turret, "firingCones") ?? new FiringCone[0];
             Reflect.Set(turret, "firingCones", cones.Append(cone).ToArray());
-            prefab.AddComponent<GearStow>();
             // The gun's full load is magazineCapacity x (1 + magazines), and
             // the mount and every rearm take it from there (Gun.GetFullAmmo).
             // One belt of 2000 like the VL-49's one of 1000, no reload pause.
@@ -155,7 +154,6 @@ namespace NOAH90.Game
             mount.prefab = prefab;
             mount.RCS = ChinTurret.Rcs;
             mount.emptyRCS = ChinTurret.Rcs;
-            mount.GearSafety = ChinTurret.GearSafety;
             mount.ammo = ChinTurret.Rounds;
             mount.mountName = ChinTurret.MountName;
             // What the gun really adds in flight: the empty mount plus every

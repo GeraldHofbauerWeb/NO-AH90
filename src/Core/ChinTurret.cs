@@ -60,10 +60,8 @@ namespace NOAH90.Core
         // behind the turret or above it.
         public const float TraverseLimit = 90f;
         public const float RearExclusionAngle = 90f;
-        // Safe while the gear is not fully retracted (the game's
-        // WeaponMount.GearSafety; off on the VL-49's), and turned to straight
-        // ahead from the moment the gear starts to extend.
-        public const bool GearSafety = true;
+        // With the gear down it behaves as the VL-49's: no safety, no stowing
+        // (0.4.0 tried both; Seb, 2026-12-07: back to vanilla).
 
         // The Ibis part the hardpoint belongs to; if it is shot off, the
         // turret goes with it.
@@ -72,6 +70,11 @@ namespace NOAH90.Core
         // Geometry read from the game files (0.34.6).
         public const float NoseGearZ = 4.012f;          // nose gear pivot
         public const float NoseWheelFrontZ = 4.44f;     // front of the extended nose wheel
+        // The nose wheel folds forward (-90 deg) while its hinge moves 0.5 m back,
+        // so the retracted wheel ends about here; the gear well opening ends
+        // where the bulge's underside starts.
+        public const float RetractedWheelFrontZ = 4.46f;
+        public const float GearWellLipZ = 4.759f;
         public const float NoseWheelBottomY = -2.777f;  // where the wheel meets the ground
         public const float TurretDepth = 0.647f;        // turret body below its mount point
         public const float TurretRadius = 0.203f;
@@ -80,18 +83,20 @@ namespace NOAH90.Core
         public const float SensorFaceZ = 5.60f;
         // A small part inside the cockpit reaches down to y -2.024 between
         // z 5.145 and 5.194 (on the centre line); the turret must stay in
-        // front of it or below it.
+        // front of it, behind it or below it.
         public const float CockpitPartRearZ = 5.145f;
         public const float CockpitPartFrontZ = 5.194f;
         public const float CockpitPartLowY = -2.024f;
 
-        // Behind the sensor bulge's face, 20 cm further back than 0.4.0 (Seb,
-        // 2026-12-07): the front edge ends at the sensor face, the rear edge
-        // clears the cockpit part; 0.31 m into the hull keeps 18 mm below the
-        // footwell floor (y -1.923 from z 5.616) and the ground clearance of 0.4.0.
-        public static readonly TurretPlacement BehindSensor = new TurretPlacement
+        // 0.6.0 (Seb, 2026-12-07: the sensor was still blocked at z 5.40):
+        // 46 cm further back than 0.4.0, under the rear of the bulge, between
+        // the small cockpit part (front edge 2 mm short of it) and the nose
+        // gear well (rear edge 2 cm past its lip, about 0.3 m ahead of the
+        // nose wheel extended or retracted). The cockpit floor is high here,
+        // so it sits 0.45 m deep like the VL-49's, with more ground clearance.
+        public static readonly TurretPlacement AheadOfGearWell = new TurretPlacement
         {
-            Name = "behind the sensor bulge", Z = 5.40f, HullUndersideY = -2.251f, Recess = 0.31f, CockpitInteriorLowY = -1.923f,
+            Name = "ahead of the nose gear well", Z = 4.94f, HullUndersideY = -2.306f, Recess = 0.45f, CockpitInteriorLowY = -1.775f,
         };
 
         // 0.4.0's position, kept for a possible revert (Seb, 2026-12-07): in
@@ -103,7 +108,7 @@ namespace NOAH90.Core
         };
 
         // The one the builder uses.
-        public static TurretPlacement Placement => BehindSensor;
+        public static TurretPlacement Placement => AheadOfGearWell;
 
         // A per-set list (a loadout) with an entry for a set inserted at
         // `index`: missing entries are filled with the default first, so every
