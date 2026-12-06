@@ -16,7 +16,8 @@ The first version uses the Ibis model as it is. Changes to the model and the pyl
 | **Door guns** | **none** | 12.7mm or 40mm grenade launcher |
 | **Slingload hook** | **none** | yes |
 | **Fuselage pylons** | **the Ibis options without the ECM pod, plus AGM1_quad, AGM_heavyx2, Rocket2_4Podx3, RocketPod1_triple, AShM1_single, AShM2_double, IRMS1_triple and AAM3_double** | |
-| **Default loadout** | **AGM-48 x4 on both fuselage pylons** | ECM pod and AT-145 x4 |
+| **Nose turret** | **12.7mm rotary turret as on the VL-49 Tarantula, with an AI gunner** | none |
+| **Default loadout** | **AGM-48 x4 on both fuselage pylons, nose turret** | ECM pod and AT-145 x4 |
 
 Every hangar that offers the UH-90 also offers the AH-90. A mission that restricts the UH-90 restricts the AH-90 too.
 

@@ -23,7 +23,7 @@ namespace NOAH90.Game
             {
                 var sb = new StringBuilder();
                 foreach (string key in AircraftKeys) Aircraft(sb, key);
-                foreach (string key in WeaponTable.FuselageAdditions) Mount(sb, key);
+                foreach (string key in WeaponTable.FuselageAdditions.Append(NoseTurret.SourceKey)) Mount(sb, key);
                 return sb.ToString();
             }
             catch (Exception e)
@@ -41,7 +41,7 @@ namespace NOAH90.Game
             string[] was = Lines(before), now = Lines(after);
             if (before == after)
             {
-                Plugin.Log.LogInfo($"Vanilla check passed: UH-90, SAH-46 and the added weapon mounts are unchanged " +
+                Plugin.Log.LogInfo($"Vanilla check passed: UH-90, SAH-46, the added weapon mounts and the VL-49 turret mount are unchanged " +
                     $"after building the AH-90 ({was.Length} entries compared)");
                 return;
             }

@@ -170,6 +170,64 @@ namespace NOAH90.Tests
         }
     }
 
+    // Seb, 2026-12-06: the VL-49's 12.7 mm rotary turret under the nose, own
+    // copy with the door gun's RCS, preselected.
+    public class NoseTurretTests
+    {
+        private const float Precision = 1e-4f;
+
+        [Fact]
+        public void TheAgreedMount()
+        {
+            Assert.Equal("Nose Turret", NoseTurret.SetName);
+            Assert.Equal("12.7mmRotaryTurret", NoseTurret.SourceKey);
+            Assert.StartsWith(Ah90Spec.JsonKey + "_", NoseTurret.Key);
+            Assert.NotEqual(NoseTurret.SourceKey, NoseTurret.Key);
+            // The Ibis's 12.7 mm door gun (game files, 0.34.6); the VL-49's turret has 0.1.
+            Assert.Equal(0.05f, NoseTurret.Rcs);
+            Assert.True(NoseTurret.FittedByDefault);
+        }
+
+        [Fact]
+        public void ANewSetNotOneTheMenuAlreadyHas()
+        {
+            Assert.DoesNotContain(NoseTurret.SetName, WeaponTable.FuselageSets);
+            Assert.DoesNotContain(NoseTurret.SetName, WeaponTable.RemovedSets);
+        }
+
+        [Fact]
+        public void UnderTheNoseAheadOfTheGear()
+        {
+            // Under the nose, about 1.5 m or more ahead of the nose gear and
+            // past the end of the cockpit floor (z = 5.8).
+            Assert.InRange(NoseTurret.AheadOfNoseGear, 1.4f, 2.4f);
+            Assert.True(NoseTurret.Z >= 5.8f);
+        }
+
+        [Fact]
+        public void RecessedAndClearOfTheGround()
+        {
+            // The top sits inside the hull, as in the VL-49's floor hatch (0.46 m there).
+            Assert.InRange(NoseTurret.Recess, 0.2f, 0.5f);
+            Assert.True(NoseTurret.MountY > NoseTurret.HullUndersideY);
+            // Hung fully below the hull it would reach lower than the nose wheel.
+            Assert.True(NoseTurret.HullUndersideY - NoseTurret.TurretDepth > NoseTurret.NoseWheelBottomY - 0.5f);
+            Assert.Equal(-2.174f, NoseTurret.TurretBottomY, Precision);
+            Assert.True(NoseTurret.GroundClearance >= 0.4f);
+        }
+
+        [Fact]
+        public void LoadoutsGetAnEntryForTheNewSet()
+        {
+            // The AH-90's default loadout after the removals: 5 sets.
+            string[] five = { "AGM1_quad", "AGM1_quad", null, "AGM1_rotaryLauncher_UtilityHelo1", "UGV1_grenadex1" };
+            Assert.Equal(five.Append(NoseTurret.Key), NoseTurret.Appended(five, 5, NoseTurret.Key));
+            // Shorter lists are padded first, so the entry lands on the new set.
+            Assert.Equal(new[] { "a", null, null, "t" }, NoseTurret.Appended(new[] { "a" }, 3, "t"));
+            Assert.Equal(new string[] { null, null, "t" }, NoseTurret.Appended<string>(null, 2, "t"));
+        }
+    }
+
     public class FlareSplitTests
     {
         [Fact]

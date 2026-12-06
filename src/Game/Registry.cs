@@ -14,6 +14,8 @@ namespace NOAH90.Game
     {
         internal static AircraftDefinition Imp { get; private set; }
 
+        private static Dictionary<string, string[]> restrictedWith = new Dictionary<string, string[]>();
+
         private static AccessTools.FieldRef<Hangar, AircraftDefinition[]> hangarAircraft;
 
         internal static void Apply(Harmony harmony)
@@ -61,16 +63,27 @@ namespace NOAH90.Game
                 }
 
                 string vanilla = VanillaCheck.Take();
-                AircraftDefinition built = Builder.Build();
-                __instance.aircraft.Add(built);
-                Encyclopedia.Lookup[built.jsonKey] = built;
-                Index(__instance, built);
+                BuildResult built = Builder.Build();
+                foreach (WeaponMount mount in built.Mounts)
+                {
+                    __instance.weaponMounts.Add(mount);
+                    Encyclopedia.WeaponLookup[mount.jsonKey] = mount;
+                    Index(__instance, mount);
+                }
+                restrictedWith = built.RestrictedWith;
+                __instance.aircraft.Add(built.Aircraft);
+                Encyclopedia.Lookup[built.Aircraft.jsonKey] = built.Aircraft;
+                Index(__instance, built.Aircraft);
                 Reflect.Set(__instance, "aircraftAndVehiclesCache", null);
-                Imp = built;
+                Imp = built.Aircraft;
 
-                if (Plugin.DebugDump.Value) Inspector.Dump("AH-90", Imp);
+                if (Plugin.DebugDump.Value)
+                {
+                    Inspector.Dump("AH-90", Imp);
+                    foreach (WeaponMount mount in built.Mounts) Inspector.DumpMount(mount.jsonKey);
+                }
                 Plugin.Log.LogInfo($"{Ah90Spec.FullName} ready: index {((INetworkDefinition)Imp).LookupIndex} of {__instance.IndexLookup.Count}, " +
-                    $"prefab hash 0x{Ah90Spec.PrefabHash:X8}, empty weight {Imp.mass:0} kg");
+                    $"prefab hash 0x{Ah90Spec.PrefabHash:X8}, {built.Mounts.Count} extra weapon mounts, empty weight {Imp.mass:0} kg");
                 AddToAllHangars();
                 VanillaCheck.Verify(vanilla);
             }
@@ -114,14 +127,19 @@ namespace NOAH90.Game
             }
         }
 
-        // A mission that forbids the UH-90 also forbids the AH-90. Weapons need
-        // nothing: the AH-90 only uses the game's own mounts.
+        // A mission that forbids the UH-90 also forbids the AH-90, and one that
+        // forbids the VL-49's rotary turret also forbids the AH-90's copy.
         private static void MissionLoadPostfix(FactionHQ __instance)
         {
             if (Imp == null) return;
             try
             {
                 AddIf(__instance.restrictedAircraft, Ah90Spec.OriginalKey, Ah90Spec.JsonKey);
+                foreach (KeyValuePair<string, string[]> own in restrictedWith)
+                {
+                    foreach (string source in own.Value)
+                        AddIf(__instance.restrictedWeapons, source, own.Key);
+                }
             }
             catch (Exception e)
             {

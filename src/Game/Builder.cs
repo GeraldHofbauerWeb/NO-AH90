@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using HarmonyLib;
 using Mirage;
 using NOAH90.Core;
 using NuclearOption.SavedMission;
@@ -9,14 +10,24 @@ using Object = UnityEngine.Object;
 
 namespace NOAH90.Game
 {
+    internal sealed class BuildResult
+    {
+        public AircraftDefinition Aircraft;
+        public readonly List<WeaponMount> Mounts = new List<WeaponMount>();
+        // For each mount the mod made: the game's mounts whose mission
+        // restriction also restricts it.
+        public readonly Dictionary<string, string[]> RestrictedWith = new Dictionary<string, string[]>();
+    }
+
     // Makes the AH-90 from the loaded UH-90 Ibis: a copy of its prefab,
-    // definition and parameters, changed as Ah90Spec and WeaponTable say. The
-    // Ibis itself is never touched. Same pattern as the EA-12 (NO-RevokerECR).
+    // definition and parameters, changed as Ah90Spec, WeaponTable and
+    // NoseTurret say. The Ibis itself is never touched. Same pattern as the
+    // EA-12 (NO-RevokerECR).
     internal static class Builder
     {
         private static GameObject storage;
 
-        internal static AircraftDefinition Build()
+        internal static BuildResult Build()
         {
             AircraftDefinition original = Aircraft(Ah90Spec.OriginalKey)
                 ?? throw new InvalidOperationException($"UH-90 ({Ah90Spec.OriginalKey}) is not in the encyclopedia");
@@ -25,6 +36,7 @@ namespace NOAH90.Game
             if (Resources.FindObjectsOfTypeAll<NetworkIdentity>().Any(n => n.PrefabHash == Ah90Spec.PrefabHash))
                 throw new InvalidOperationException($"prefab hash 0x{Ah90Spec.PrefabHash:X8} is already taken (another mod?)");
 
+            var result = new BuildResult();
             try
             {
                 // An inactive parent keeps Awake from running on the template:
@@ -34,6 +46,13 @@ namespace NOAH90.Game
                 storage = new GameObject("NOAH90_Storage");
                 storage.SetActive(false);
                 Object.DontDestroyOnLoad(storage);
+
+                WeaponMount turret = TurretMount();
+                if (turret != null)
+                {
+                    result.Mounts.Add(turret);
+                    result.RestrictedWith[turret.jsonKey] = new[] { NoseTurret.SourceKey };
+                }
 
                 GameObject prefab = Object.Instantiate(original.unitPrefab, storage.transform, false);
                 prefab.name = Ah90Spec.JsonKey;
@@ -64,17 +83,113 @@ namespace NOAH90.Game
                 Step("capacitor", () => Capacitor(prefab));
                 Step("laser designator", () => Laser(prefab));
                 Step("weapons", () => Weapons(prefab, def));
+                // After the weapons step: the set goes after the remaining ones.
+                if (turret != null) Step("nose turret", () => AddNoseTurret(prefab, def, turret));
 
                 identity.ClearNetworkBehaviourCache();
                 def.CacheMass();
                 Check(original, def);
-                return def;
+                result.Aircraft = def;
+                return result;
             }
             catch
             {
                 if (storage != null) Object.Destroy(storage);
+                foreach (WeaponMount m in result.Mounts) Object.Destroy(m);
                 throw;
             }
+        }
+
+        // The AH-90's copy of the VL-49's 12.7 mm rotary turret mount, with its
+        // own radar signature. The prefab (model, turret, gun) is shared and
+        // stays untouched.
+        private static WeaponMount TurretMount()
+        {
+            if (!Encyclopedia.WeaponLookup.TryGetValue(NoseTurret.SourceKey, out WeaponMount source) || source == null)
+            {
+                Plugin.Log.LogWarning($"AH-90 nose turret: {NoseTurret.SourceKey} not found, no nose turret");
+                return null;
+            }
+            if (Encyclopedia.WeaponLookup.ContainsKey(NoseTurret.Key))
+            {
+                Plugin.Log.LogWarning($"AH-90 nose turret: {NoseTurret.Key} already exists (another mod?), no nose turret");
+                return null;
+            }
+            WeaponMount mount = Object.Instantiate(source);
+            mount.name = NoseTurret.Key;
+            mount.jsonKey = NoseTurret.Key;
+            mount.RCS = NoseTurret.Rcs;
+            mount.emptyRCS = NoseTurret.Rcs;
+            Plugin.Log.LogInfo($"AH-90 nose turret mount {mount.jsonKey} \"{mount.mountName}\": ammo={mount.ammo} mass={Reflect.Format(mount.mass)} " +
+                $"emptyMass={Reflect.Format(mount.emptyMass)} RCS={Reflect.Format(mount.RCS)} (VL-49: {Reflect.Format(source.RCS)}) " +
+                $"drag={Reflect.Format(mount.drag)} emptyDrag={Reflect.Format(mount.emptyDrag)}");
+            return mount;
+        }
+
+        // A hardpoint set the Ibis does not have: one empty point under the
+        // nose, like the VL-49's floor hatch mount, offering the turret. The
+        // mount brings its model and logic; on spawn the game hooks the turret
+        // into the helicopter's weapons and its optical sensor (EOTS), so the
+        // AI gunner engages targets as on the VL-49.
+        private static void AddNoseTurret(GameObject prefab, AircraftDefinition def, WeaponMount turret)
+        {
+            WeaponManager manager = prefab.GetComponentInChildren<WeaponManager>(true)
+                ?? throw new InvalidOperationException("the UH-90 has no weapon manager");
+            if (manager.hardpointSets.Any(s => s.name == NoseTurret.SetName))
+                throw new InvalidOperationException($"the UH-90 already has a set named \"{NoseTurret.SetName}\" (game update?)");
+            UnitPart part = prefab.GetComponentsInChildren<UnitPart>(true).FirstOrDefault(p => p.name == NoseTurret.PartName)
+                ?? throw new InvalidOperationException($"the UH-90 has no part named \"{NoseTurret.PartName}\"");
+
+            var point = new GameObject("hardpoint_turret_nose");
+            point.transform.SetParent(part.transform, false);
+            point.transform.position = prefab.transform.TransformPoint(new Vector3(0f, NoseTurret.MountY, NoseTurret.Z));
+            point.transform.rotation = prefab.transform.rotation;
+
+            var hardpoint = new Hardpoint
+            {
+                transform = point.transform,
+                part = part,
+                bayDoors = new BayDoor[0],
+                doorOpenDuration = 0f,
+                Pylon = null,
+                Plug = null,
+                BuiltInWeapons = new Weapon[0],
+                BuiltInTurrets = new Turret[0],
+                // No entry in the HUD's pylon display, like the slingload hook.
+                HardpointIndex = -1,
+            };
+            // Hardpoint.ShowPylon walks this list; no pylon models here.
+            Reflect.Set(hardpoint, "pylonOptions", Array.CreateInstance(AccessTools.Inner(typeof(Hardpoint), "HardpointPylon"), 0));
+
+            var set = new HardpointSet
+            {
+                name = NoseTurret.SetName,
+                precludingHardpointSets = new List<byte>(),
+                SymmetryWithPrev = false,
+                SymmetryName = "",
+                weaponOptions = new List<WeaponMount> { null, turret },
+                hardpoints = new List<Hardpoint> { hardpoint },
+            };
+            int before = manager.hardpointSets.Length;
+            manager.hardpointSets = manager.hardpointSets.Append(set).ToArray();
+
+            // Every loadout gets an entry for the new set: the hangar default
+            // and the AI loadouts carry the turret, the empty loadout does not.
+            AircraftParameters p = def.aircraftParameters;
+            WeaponMount preset = NoseTurret.FittedByDefault ? turret : null;
+            if (p.loadouts != null)
+            {
+                for (int i = 0; i < p.loadouts.Count; i++)
+                    p.loadouts[i].weapons = NoseTurret.Appended(p.loadouts[i].weapons, before, i == 0 ? null : preset);
+            }
+            if (p.StandardLoadouts != null)
+            {
+                foreach (StandardLoadout standard in p.StandardLoadouts.Where(s => s.loadout != null))
+                    standard.loadout.weapons = NoseTurret.Appended(standard.loadout.weapons, before, preset);
+            }
+            Plugin.Log.LogInfo($"AH-90 nose turret: set \"{set.name}\" {before} at {Inspector.PathOf(prefab, point.transform)}, " +
+                $"position {prefab.transform.InverseTransformPoint(point.transform.position).ToString("F3")} on part {part.name}, " +
+                $"turret bottom y={Reflect.Format(NoseTurret.TurretBottomY)}, {Reflect.Format(NoseTurret.GroundClearance)} m above the nose wheel's ground line");
         }
 
         // One change failing leaves that value as on the Ibis and is logged;
