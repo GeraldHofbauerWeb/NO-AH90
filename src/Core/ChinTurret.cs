@@ -1,0 +1,126 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace NOAH90.Core
+{
+    // Where the chin turret sits: centre on the centre line in the
+    // helicopter's own space (metres; y up, z forward), the hull's underside
+    // there, how deep the turret is set into the hull, and the lowest point of
+    // the cockpit interior above the turret's footprint.
+    public sealed class TurretPlacement
+    {
+        public string Name;
+        public float Z;
+        public float HullUndersideY;
+        public float Recess;
+        public float CockpitInteriorLowY;
+
+        public float MountY => HullUndersideY + Recess;
+        public float TurretBottomY => MountY - ChinTurret.TurretDepth;
+        public float GroundClearance => TurretBottomY - ChinTurret.NoseWheelBottomY;
+        public float FrontEdgeZ => Z + ChinTurret.TurretRadius;
+        public float RearEdgeZ => Z - ChinTurret.TurretRadius;
+        public float GapToNoseWheel => RearEdgeZ - ChinTurret.NoseWheelFrontZ;
+    }
+
+    // The AH-90's chin turret (Seb, 2026-12-06; named like the Chicane's): a
+    // hardpoint set the Ibis does not have, carrying the VL-49's 12.7 mm
+    // rotary turret. The turret is a complete mount (model, turret logic,
+    // gun); the hardpoint is only an empty point, as the VL-49's floor hatch
+    // mount is. The Ibis's model stays unchanged.
+    public static class ChinTurret
+    {
+        public const string SetName = "Chin Turret";
+        // First in the loadout menu, where most aircraft have their gun (0.4.0).
+        public const int SetPosition = 0;
+
+        // The VL-49 Tarantula's "Floor Turret Mount" option.
+        public const string SourceKey = "12.7mmRotaryTurret";
+        // The AH-90's copy: as the VL-49's, but with the radar signature of the
+        // Ibis's 12.7 mm door gun (Seb, 2026-12-06). Mass, ammunition and drag
+        // stay as on the VL-49.
+        public const string Key = "AH90_12.7mmRotaryTurret";
+        public const float Rcs = 0.05f;
+        // Preselected in the hangar (Seb, 2026-12-06).
+        public const bool FittedByDefault = true;
+        // Twice the VL-49's 1000 rounds, and the plain weapon name in the menu
+        // instead of the game's "(1000 rounds)" (Seb, 2026-12-07).
+        public const int Rounds = 2000;
+        public const string MountName = "12.7mm Rotary Machine Gun";
+        // WeaponInfo.massPerRound of the 12.7 mm rotary gun and the mount's
+        // empty mass (game files, 0.34.6).
+        public const float MassPerRound = 0.12f;
+        public const float EmptyMass = 90f;
+        public static float LoadedMass => EmptyMass + MassPerRound * Rounds;
+
+        // The copy cannot hit the helicopter (0.4.0): it turns at most this far
+        // to either side of straight ahead (the VL-49's turns all the way
+        // round), and a cone of this half-angle around straight back is closed
+        // to aiming and to choosing targets. Every part of the helicopter lies
+        // behind the turret or above it.
+        public const float TraverseLimit = 90f;
+        public const float RearExclusionAngle = 90f;
+        // Safe while the gear is not fully retracted (the game's
+        // WeaponMount.GearSafety; off on the VL-49's), and turned to straight
+        // ahead from the moment the gear starts to extend.
+        public const bool GearSafety = true;
+
+        // The Ibis part the hardpoint belongs to; if it is shot off, the
+        // turret goes with it.
+        public const string PartName = "nose";
+
+        // Geometry read from the game files (0.34.6).
+        public const float NoseGearZ = 4.012f;          // nose gear pivot
+        public const float NoseWheelFrontZ = 4.44f;     // front of the extended nose wheel
+        public const float NoseWheelBottomY = -2.777f;  // where the wheel meets the ground
+        public const float TurretDepth = 0.647f;        // turret body below its mount point
+        public const float TurretRadius = 0.203f;
+        // The bulge under the cockpit ends in a forward-facing sensor face that
+        // starts at this z (hull underside -2.155 there, rising to -1.923).
+        public const float SensorFaceZ = 5.60f;
+        // A small part inside the cockpit reaches down to y -2.024 between
+        // z 5.145 and 5.194 (on the centre line); the turret must stay in
+        // front of it or below it.
+        public const float CockpitPartRearZ = 5.145f;
+        public const float CockpitPartFrontZ = 5.194f;
+        public const float CockpitPartLowY = -2.024f;
+
+        // Behind the sensor bulge's face, 20 cm further back than 0.4.0 (Seb,
+        // 2026-12-07): the front edge ends at the sensor face, the rear edge
+        // clears the cockpit part; 0.31 m into the hull keeps 18 mm below the
+        // footwell floor (y -1.923 from z 5.616) and the ground clearance of 0.4.0.
+        public static readonly TurretPlacement BehindSensor = new TurretPlacement
+        {
+            Name = "behind the sensor bulge", Z = 5.40f, HullUndersideY = -2.251f, Recess = 0.31f, CockpitInteriorLowY = -1.923f,
+        };
+
+        // 0.4.0's position, kept for a possible revert (Seb, 2026-12-07): in
+        // front of the cockpit part, across the sensor face; 0.25 m into the
+        // hull, as deep as the hull under the footwell is thick.
+        public static readonly TurretPlacement Alternate = new TurretPlacement
+        {
+            Name = "alternate (0.4.0)", Z = 5.60f, HullUndersideY = -2.192f, Recess = 0.25f, CockpitInteriorLowY = -1.923f,
+        };
+
+        // The one the builder uses.
+        public static TurretPlacement Placement => BehindSensor;
+
+        // A per-set list (a loadout) with an entry for a set inserted at
+        // `index`: missing entries are filled with the default first, so every
+        // other entry keeps its set.
+        public static List<T> Inserted<T>(IReadOnlyList<T> list, int setsBefore, int index, T entry)
+        {
+            var result = new List<T>();
+            for (int i = 0; i < setsBefore; i++)
+                result.Add(list != null && i < list.Count ? list[i] : default);
+            result.Insert(index, entry);
+            return result;
+        }
+
+        // A set's exclusion list after a set is inserted at `index`.
+        public static List<byte> ExclusionsAfterInsert(IEnumerable<byte> precluding, int index)
+        {
+            return (precluding ?? Enumerable.Empty<byte>()).Select(i => (byte)(i >= index ? i + 1 : i)).ToList();
+        }
+    }
+}

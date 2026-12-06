@@ -23,7 +23,7 @@ namespace NOAH90.Game
             {
                 var sb = new StringBuilder();
                 foreach (string key in AircraftKeys) Aircraft(sb, key);
-                foreach (string key in WeaponTable.FuselageAdditions.Append(NoseTurret.SourceKey)) Mount(sb, key);
+                foreach (string key in WeaponTable.FuselageAdditions.Append(ChinTurret.SourceKey)) Mount(sb, key);
                 return sb.ToString();
             }
             catch (Exception e)

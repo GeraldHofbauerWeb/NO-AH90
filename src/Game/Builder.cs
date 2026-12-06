@@ -21,7 +21,7 @@ namespace NOAH90.Game
 
     // Makes the AH-90 from the loaded UH-90 Ibis: a copy of its prefab,
     // definition and parameters, changed as Ah90Spec, WeaponTable and
-    // NoseTurret say. The Ibis itself is never touched. Same pattern as the
+    // ChinTurret say. The Ibis itself is never touched. Same pattern as the
     // EA-12 (NO-RevokerECR).
     internal static class Builder
     {
@@ -51,7 +51,7 @@ namespace NOAH90.Game
                 if (turret != null)
                 {
                     result.Mounts.Add(turret);
-                    result.RestrictedWith[turret.jsonKey] = new[] { NoseTurret.SourceKey };
+                    result.RestrictedWith[turret.jsonKey] = new[] { ChinTurret.SourceKey };
                 }
 
                 GameObject prefab = Object.Instantiate(original.unitPrefab, storage.transform, false);
@@ -84,7 +84,7 @@ namespace NOAH90.Game
                 Step("laser designator", () => Laser(prefab));
                 Step("weapons", () => Weapons(prefab, def));
                 // After the weapons step: the set goes after the remaining ones.
-                if (turret != null) Step("nose turret", () => AddNoseTurret(prefab, def, turret));
+                if (turret != null) Step("chin turret", () => AddChinTurret(prefab, def, turret));
 
                 identity.ClearNetworkBehaviourCache();
                 def.CacheMass();
@@ -105,19 +105,19 @@ namespace NOAH90.Game
         // stays untouched.
         private static WeaponMount TurretMount()
         {
-            if (!Encyclopedia.WeaponLookup.TryGetValue(NoseTurret.SourceKey, out WeaponMount source) || source == null)
+            if (!Encyclopedia.WeaponLookup.TryGetValue(ChinTurret.SourceKey, out WeaponMount source) || source == null)
             {
-                Plugin.Log.LogWarning($"AH-90 nose turret: {NoseTurret.SourceKey} not found, no nose turret");
+                Plugin.Log.LogWarning($"AH-90 chin turret: {ChinTurret.SourceKey} not found, no chin turret");
                 return null;
             }
-            if (Encyclopedia.WeaponLookup.ContainsKey(NoseTurret.Key))
+            if (Encyclopedia.WeaponLookup.ContainsKey(ChinTurret.Key))
             {
-                Plugin.Log.LogWarning($"AH-90 nose turret: {NoseTurret.Key} already exists (another mod?), no nose turret");
+                Plugin.Log.LogWarning($"AH-90 chin turret: {ChinTurret.Key} already exists (another mod?), no chin turret");
                 return null;
             }
             if (source.prefab == null || source.prefab.GetComponentInChildren<Turret>(true) == null)
             {
-                Plugin.Log.LogWarning($"AH-90 nose turret: {NoseTurret.SourceKey} has no turret (game update?), no nose turret");
+                Plugin.Log.LogWarning($"AH-90 chin turret: {ChinTurret.SourceKey} has no turret (game update?), no chin turret");
                 return null;
             }
 
@@ -125,9 +125,9 @@ namespace NOAH90.Game
             // turning all the way round. It lives in the inactive storage;
             // hardpoints instantiate it like any mount prefab.
             GameObject prefab = Object.Instantiate(source.prefab, storage.transform, false);
-            prefab.name = NoseTurret.Key;
+            prefab.name = ChinTurret.Key;
             Turret turret = prefab.GetComponentInChildren<Turret>(true);
-            Reflect.Set(turret, "traverseRange", NoseTurret.TraverseLimit);
+            Reflect.Set(turret, "traverseRange", ChinTurret.TraverseLimit);
             // A closed cone around straight back: Turret.AssessTargetPriority
             // skips targets in it and the aim is held at its edge. On the fixed
             // root, next to the game's own cone, not on the turning part.
@@ -136,24 +136,38 @@ namespace NOAH90.Game
             rear.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             var cone = new FiringCone();
             Reflect.Set(cone, "transform", rear.transform);
-            Reflect.Set(cone, "coneAngle", NoseTurret.RearExclusionAngle);
+            Reflect.Set(cone, "coneAngle", ChinTurret.RearExclusionAngle);
             Reflect.Set(cone, "exclusion", true);
             FiringCone[] cones = Reflect.Get<FiringCone[]>(turret, "firingCones") ?? new FiringCone[0];
             Reflect.Set(turret, "firingCones", cones.Append(cone).ToArray());
             prefab.AddComponent<GearStow>();
+            // The gun's full load is magazineCapacity x (1 + magazines), and
+            // the mount and every rearm take it from there (Gun.GetFullAmmo).
+            // One belt of 2000 like the VL-49's one of 1000, no reload pause.
+            Gun gun = prefab.GetComponentInChildren<Gun>(true)
+                ?? throw new InvalidOperationException($"{ChinTurret.SourceKey} has no gun");
+            Reflect.Set(gun, "magazineCapacity", ChinTurret.Rounds);
+            Reflect.Set(gun, "magazines", 0);
 
             WeaponMount mount = Object.Instantiate(source);
-            mount.name = NoseTurret.Key;
-            mount.jsonKey = NoseTurret.Key;
+            mount.name = ChinTurret.Key;
+            mount.jsonKey = ChinTurret.Key;
             mount.prefab = prefab;
-            mount.RCS = NoseTurret.Rcs;
-            mount.emptyRCS = NoseTurret.Rcs;
-            mount.GearSafety = NoseTurret.GearSafety;
-            Plugin.Log.LogInfo($"AH-90 nose turret mount {mount.jsonKey} \"{mount.mountName}\": ammo={mount.ammo} mass={Reflect.Format(mount.mass)} " +
+            mount.RCS = ChinTurret.Rcs;
+            mount.emptyRCS = ChinTurret.Rcs;
+            mount.GearSafety = ChinTurret.GearSafety;
+            mount.ammo = ChinTurret.Rounds;
+            mount.mountName = ChinTurret.MountName;
+            // What the gun really adds in flight: the empty mount plus every
+            // round (Hardpoint.SpawnMount, Gun.AttachToHardpoint). The VL-49's
+            // mount lists 300 kg, but puts 90 + 1000 x 0.12 = 210 kg on.
+            mount.mass = mount.emptyMass + mount.info.massPerRound * ChinTurret.Rounds;
+            Plugin.Log.LogInfo($"AH-90 chin turret mount {mount.jsonKey} \"{mount.mountName}\" (VL-49: \"{source.mountName}\"): " +
+                $"ammo={mount.ammo} (VL-49: {source.ammo}), {Reflect.Describe(gun, "magazineCapacity", "magazines")}, mass={Reflect.Format(mount.mass)} " +
                 $"emptyMass={Reflect.Format(mount.emptyMass)} RCS={Reflect.Format(mount.RCS)} (VL-49: {Reflect.Format(source.RCS)}) " +
                 $"drag={Reflect.Format(mount.drag)} emptyDrag={Reflect.Format(mount.emptyDrag)} gearSafety={mount.GearSafety} (VL-49: {source.GearSafety}), " +
                 Reflect.Describe(turret, "traverseRange", "minElevation", "maxElevation") + $", firing cones {cones.Length} + rear exclusion " +
-                $"{Reflect.Format(NoseTurret.RearExclusionAngle)} deg");
+                $"{Reflect.Format(ChinTurret.RearExclusionAngle)} deg");
             return mount;
         }
 
@@ -162,18 +176,18 @@ namespace NOAH90.Game
         // mount brings its model and logic; on spawn the game hooks the turret
         // into the helicopter's weapons and its optical sensor (EOTS), so the
         // AI gunner engages targets as on the VL-49.
-        private static void AddNoseTurret(GameObject prefab, AircraftDefinition def, WeaponMount turret)
+        private static void AddChinTurret(GameObject prefab, AircraftDefinition def, WeaponMount turret)
         {
             WeaponManager manager = prefab.GetComponentInChildren<WeaponManager>(true)
                 ?? throw new InvalidOperationException("the UH-90 has no weapon manager");
-            if (manager.hardpointSets.Any(s => s.name == NoseTurret.SetName))
-                throw new InvalidOperationException($"the UH-90 already has a set named \"{NoseTurret.SetName}\" (game update?)");
-            UnitPart part = prefab.GetComponentsInChildren<UnitPart>(true).FirstOrDefault(p => p.name == NoseTurret.PartName)
-                ?? throw new InvalidOperationException($"the UH-90 has no part named \"{NoseTurret.PartName}\"");
+            if (manager.hardpointSets.Any(s => s.name == ChinTurret.SetName))
+                throw new InvalidOperationException($"the UH-90 already has a set named \"{ChinTurret.SetName}\" (game update?)");
+            UnitPart part = prefab.GetComponentsInChildren<UnitPart>(true).FirstOrDefault(p => p.name == ChinTurret.PartName)
+                ?? throw new InvalidOperationException($"the UH-90 has no part named \"{ChinTurret.PartName}\"");
 
-            var point = new GameObject("hardpoint_turret_nose");
+            var point = new GameObject("hardpoint_turret_chin");
             point.transform.SetParent(part.transform, false);
-            point.transform.position = prefab.transform.TransformPoint(new Vector3(0f, NoseTurret.MountY, NoseTurret.Z));
+            point.transform.position = prefab.transform.TransformPoint(new Vector3(0f, ChinTurret.Placement.MountY, ChinTurret.Placement.Z));
             point.transform.rotation = prefab.transform.rotation;
 
             var hardpoint = new Hardpoint
@@ -194,7 +208,7 @@ namespace NOAH90.Game
 
             var set = new HardpointSet
             {
-                name = NoseTurret.SetName,
+                name = ChinTurret.SetName,
                 precludingHardpointSets = new List<byte>(),
                 SymmetryWithPrev = false,
                 SymmetryName = "",
@@ -204,9 +218,9 @@ namespace NOAH90.Game
             // First in the menu: every other set moves up by one, and so do the
             // exclusions that refer to them by position.
             int before = manager.hardpointSets.Length;
-            int at = Math.Min(NoseTurret.SetPosition, before);
+            int at = Math.Min(ChinTurret.SetPosition, before);
             foreach (HardpointSet other in manager.hardpointSets)
-                other.precludingHardpointSets = NoseTurret.ExclusionsAfterInsert(other.precludingHardpointSets, at);
+                other.precludingHardpointSets = ChinTurret.ExclusionsAfterInsert(other.precludingHardpointSets, at);
             var sets = manager.hardpointSets.ToList();
             sets.Insert(at, set);
             manager.hardpointSets = sets.ToArray();
@@ -215,27 +229,27 @@ namespace NOAH90.Game
             if (at + 1 < sets.Count && sets[at + 1].SymmetryWithPrev)
             {
                 sets[at + 1].SymmetryWithPrev = false;
-                Plugin.Log.LogWarning($"AH-90 nose turret: \"{sets[at + 1].name}\" was mirrored from the set before it, no longer");
+                Plugin.Log.LogWarning($"AH-90 chin turret: \"{sets[at + 1].name}\" was mirrored from the set before it, no longer");
             }
 
             // Every loadout gets an entry for the new set: the hangar default
             // and the AI loadouts carry the turret, the empty loadout does not.
             AircraftParameters p = def.aircraftParameters;
-            WeaponMount preset = NoseTurret.FittedByDefault ? turret : null;
+            WeaponMount preset = ChinTurret.FittedByDefault ? turret : null;
             if (p.loadouts != null)
             {
                 for (int i = 0; i < p.loadouts.Count; i++)
-                    p.loadouts[i].weapons = NoseTurret.Inserted(p.loadouts[i].weapons, before, at, i == 0 ? null : preset);
+                    p.loadouts[i].weapons = ChinTurret.Inserted(p.loadouts[i].weapons, before, at, i == 0 ? null : preset);
             }
             if (p.StandardLoadouts != null)
             {
                 foreach (StandardLoadout standard in p.StandardLoadouts.Where(s => s.loadout != null))
-                    standard.loadout.weapons = NoseTurret.Inserted(standard.loadout.weapons, before, at, preset);
+                    standard.loadout.weapons = ChinTurret.Inserted(standard.loadout.weapons, before, at, preset);
             }
-            Plugin.Log.LogInfo($"AH-90 nose turret: set \"{set.name}\" {at} of {sets.Count} at {Inspector.PathOf(prefab, point.transform)}, " +
+            Plugin.Log.LogInfo($"AH-90 chin turret: set \"{set.name}\" {at} of {sets.Count}, placement \"{ChinTurret.Placement.Name}\" at {Inspector.PathOf(prefab, point.transform)}, " +
                 $"position {prefab.transform.InverseTransformPoint(point.transform.position).ToString("F3")} on part {part.name}, " +
-                $"turret bottom y={Reflect.Format(NoseTurret.TurretBottomY)}, {Reflect.Format(NoseTurret.GroundClearance)} m above the nose wheel's ground line, " +
-                $"{Reflect.Format(NoseTurret.GapToNoseWheel)} m ahead of the extended nose wheel");
+                $"turret bottom y={Reflect.Format(ChinTurret.Placement.TurretBottomY)}, {Reflect.Format(ChinTurret.Placement.GroundClearance)} m above the nose wheel's ground line, " +
+                $"{Reflect.Format(ChinTurret.Placement.GapToNoseWheel)} m ahead of the extended nose wheel");
         }
 
         // One change failing leaves that value as on the Ibis and is logged;

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace NOAH90.Game
 {
-    // Sits on the AH-90's copy of the 12.7 mm rotary turret. While the gear is
+    // Sits on the AH-90's copy of the 12.7 mm rotary turret (chin turret). While the gear is
     // not fully retracted it keeps the turret stowed, with the game's own
     // Turret.SetStowed: the turret stops aiming and firing and turns back to
     // straight ahead (Turret.StowForward, which ground vehicles use when they
@@ -29,7 +29,7 @@ namespace NOAH90.Game
             }
             catch (Exception e)
             {
-                Plugin.Fail("nose turret stow", e);
+                Plugin.Fail("chin turret stow", e);
             }
         }
 
@@ -52,7 +52,7 @@ namespace NOAH90.Game
             }
             catch (Exception e)
             {
-                Plugin.Fail("nose turret stow", e);
+                Plugin.Fail("chin turret stow", e);
             }
         }
     }

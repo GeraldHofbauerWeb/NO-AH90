@@ -171,31 +171,48 @@ namespace NOAH90.Tests
     }
 
     // Seb, 2026-12-06: the VL-49's 12.7 mm rotary turret under the nose, own
-    // copy with the door gun's RCS, preselected; 0.4.0: 30 cm further back,
-    // first in the menu, cannot hit the helicopter, safe and stowed with the
-    // gear down.
-    public class NoseTurretTests
+    // copy with the door gun's RCS, preselected; 0.4.0: first in the menu,
+    // cannot hit the helicopter, safe and stowed with the gear down; 0.5.0:
+    // "Chin Turret" like the Chicane's, behind the sensor bulge, the 0.4.0
+    // position kept as the alternate.
+    public class ChinTurretTests
     {
         private const float Precision = 1e-4f;
+
+        public static IEnumerable<object[]> Placements()
+        {
+            yield return new object[] { ChinTurret.BehindSensor };
+            yield return new object[] { ChinTurret.Alternate };
+        }
 
         [Fact]
         public void TheAgreedMount()
         {
-            Assert.Equal("Nose Turret", NoseTurret.SetName);
-            Assert.Equal("12.7mmRotaryTurret", NoseTurret.SourceKey);
-            Assert.StartsWith(Ah90Spec.JsonKey + "_", NoseTurret.Key);
-            Assert.NotEqual(NoseTurret.SourceKey, NoseTurret.Key);
+            Assert.Equal("Chin Turret", ChinTurret.SetName);
+            Assert.Equal("12.7mmRotaryTurret", ChinTurret.SourceKey);
+            Assert.Equal("AH90_12.7mmRotaryTurret", ChinTurret.Key);
             // The Ibis's 12.7 mm door gun (game files, 0.34.6); the VL-49's turret has 0.1.
-            Assert.Equal(0.05f, NoseTurret.Rcs);
-            Assert.True(NoseTurret.FittedByDefault);
+            Assert.Equal(0.05f, ChinTurret.Rcs);
+            Assert.True(ChinTurret.FittedByDefault);
+        }
+
+        [Fact]
+        public void TwoThousandRoundsAndThePlainName()
+        {
+            Assert.Equal(2000, ChinTurret.Rounds);
+            // The weapon's name (WeaponInfo.weaponName), without the game's "(1000 rounds)".
+            Assert.Equal("12.7mm Rotary Machine Gun", ChinTurret.MountName);
+            Assert.DoesNotContain("rounds", ChinTurret.MountName);
+            // 90 kg empty + 2000 x 0.12 kg, what the gun puts on the helicopter in flight.
+            Assert.Equal(330f, ChinTurret.LoadedMass, 1e-3f);
         }
 
         [Fact]
         public void ANewSetFirstInTheMenu()
         {
-            Assert.Equal(0, NoseTurret.SetPosition);
-            Assert.DoesNotContain(NoseTurret.SetName, WeaponTable.FuselageSets);
-            Assert.DoesNotContain(NoseTurret.SetName, WeaponTable.RemovedSets);
+            Assert.Equal(0, ChinTurret.SetPosition);
+            Assert.DoesNotContain(ChinTurret.SetName, WeaponTable.FuselageSets);
+            Assert.DoesNotContain(ChinTurret.SetName, WeaponTable.RemovedSets);
         }
 
         [Fact]
@@ -203,36 +220,51 @@ namespace NOAH90.Tests
         {
             // Everything of the helicopter lies behind or above the turret:
             // the front half below the horizon is all it may cover.
-            Assert.InRange(NoseTurret.TraverseLimit, 1f, 90f);
-            Assert.True(NoseTurret.RearExclusionAngle >= 90f);
-            Assert.True(NoseTurret.TraverseLimit + NoseTurret.RearExclusionAngle <= 180f);
+            Assert.InRange(ChinTurret.TraverseLimit, 1f, 90f);
+            Assert.True(ChinTurret.RearExclusionAngle >= 90f);
+            Assert.True(ChinTurret.TraverseLimit + ChinTurret.RearExclusionAngle <= 180f);
         }
 
         [Fact]
         public void SafeWithTheGearDown()
         {
-            Assert.True(NoseTurret.GearSafety);
+            Assert.True(ChinTurret.GearSafety);
         }
 
         [Fact]
-        public void ThirtyCentimetresFurtherBackAndClearOfTheExtendedGear()
+        public void BehindTheSensorBulgeIsTheOneInUse()
         {
-            Assert.Equal(5.9f - 0.3f, NoseTurret.Z, Precision);
-            Assert.InRange(NoseTurret.AheadOfNoseGear, 1.4f, 2.4f);
-            // The turret body never reaches the extended nose wheel; the barrel
-            // cannot swing back to it (TraverseLimit).
-            Assert.True(NoseTurret.GapToNoseWheel > 0.5f);
+            Assert.Same(ChinTurret.BehindSensor, ChinTurret.Placement);
+            // 20 cm further back than 0.4.0, which is kept as the alternate.
+            Assert.Equal(ChinTurret.Alternate.Z - 0.2f, ChinTurret.BehindSensor.Z, Precision);
+            // The front edge ends at the sensor face instead of covering it.
+            Assert.True(ChinTurret.BehindSensor.FrontEdgeZ <= ChinTurret.SensorFaceZ + 0.005f);
+            Assert.True(ChinTurret.Alternate.FrontEdgeZ > ChinTurret.SensorFaceZ);
+        }
+
+        [Theory]
+        [MemberData(nameof(Placements))]
+        public void PlacementRules(TurretPlacement p)
+        {
+            // Set into the hull, but nothing shows in the cockpit.
+            Assert.True(p.MountY > p.HullUndersideY);
+            Assert.True(p.MountY <= p.CockpitInteriorLowY);
+            // Clear of the small cockpit part reaching down at z 5.145-5.194:
+            // either entirely in front of it or below it.
+            Assert.True(p.RearEdgeZ > ChinTurret.CockpitPartFrontZ || p.MountY <= ChinTurret.CockpitPartLowY);
+            // Never in the way of the extended nose gear, and clear of the
+            // ground by at least what Seb accepted in 0.4.0.
+            Assert.True(p.GapToNoseWheel > 0.5f);
+            Assert.True(p.GroundClearance >= 0.18f);
         }
 
         [Fact]
-        public void RecessedButNotIntoTheCockpit()
+        public void TheNumbersOfBothPlacements()
         {
-            Assert.True(NoseTurret.MountY > NoseTurret.HullUndersideY);
-            Assert.True(NoseTurret.MountY <= NoseTurret.CockpitFloorY);
-            Assert.Equal(-1.942f, NoseTurret.MountY, Precision);
-            Assert.Equal(-2.589f, NoseTurret.TurretBottomY, Precision);
-            // Seb accepted 0.19 m below the nose wheel's ground line.
-            Assert.True(NoseTurret.GroundClearance >= 0.15f);
+            Assert.Equal(-1.941f, ChinTurret.BehindSensor.MountY, Precision);
+            Assert.Equal(-2.588f, ChinTurret.BehindSensor.TurretBottomY, Precision);
+            Assert.Equal(-1.942f, ChinTurret.Alternate.MountY, Precision);
+            Assert.Equal(-2.589f, ChinTurret.Alternate.TurretBottomY, Precision);
         }
 
         [Fact]
@@ -240,19 +272,19 @@ namespace NOAH90.Tests
         {
             // The AH-90's default loadout after the removals: 5 sets.
             string[] five = { "AGM1_quad", "AGM1_quad", null, "AGM1_rotaryLauncher_UtilityHelo1", "UGV1_grenadex1" };
-            Assert.Equal(new[] { NoseTurret.Key }.Concat(five), NoseTurret.Inserted(five, 5, 0, NoseTurret.Key));
+            Assert.Equal(new[] { ChinTurret.Key }.Concat(five), ChinTurret.Inserted(five, 5, 0, ChinTurret.Key));
             // Shorter lists are padded first, so every entry keeps its set.
-            Assert.Equal(new[] { "t", "a", null, null }, NoseTurret.Inserted(new[] { "a" }, 3, 0, "t"));
-            Assert.Equal(new string[] { "t", null, null }, NoseTurret.Inserted<string>(null, 2, 0, "t"));
+            Assert.Equal(new[] { "t", "a", null, null }, ChinTurret.Inserted(new[] { "a" }, 3, 0, "t"));
+            Assert.Equal(new string[] { "t", null, null }, ChinTurret.Inserted<string>(null, 2, 0, "t"));
         }
 
         [Fact]
         public void CargoBayExclusionsMoveUpWithTheirSets()
         {
             // After the removals: 2 Cargo Bay (excludes 3, 4), 3 and 4 (exclude 2).
-            Assert.Equal(new byte[] { 4, 5 }, NoseTurret.ExclusionsAfterInsert(new byte[] { 3, 4 }, 0));
-            Assert.Equal(new byte[] { 3 }, NoseTurret.ExclusionsAfterInsert(new byte[] { 2 }, 0));
-            Assert.Empty(NoseTurret.ExclusionsAfterInsert(null, 0));
+            Assert.Equal(new byte[] { 4, 5 }, ChinTurret.ExclusionsAfterInsert(new byte[] { 3, 4 }, 0));
+            Assert.Equal(new byte[] { 3 }, ChinTurret.ExclusionsAfterInsert(new byte[] { 2 }, 0));
+            Assert.Empty(ChinTurret.ExclusionsAfterInsert(null, 0));
         }
     }
 
