@@ -14,7 +14,7 @@ The first version uses the Ibis model as it is. Changes to the model and the pyl
 | **Capacitor** | **400kJ** | 250kJ |
 | **Laser designator** | **4 targets** | 2 targets |
 | **Door guns** | **none** | 12.7mm or 40mm grenade launcher |
-| **Fuselage pylons** | **the Ibis options, plus AGM1_quad, AGM_heavy_double, Rocket2_4Podx3, RocketPod1_triple and AShM1_single** | |
+| **Fuselage pylons** | **the Ibis options, plus AGM1_quad, AGM_heavyx2, Rocket2_4Podx3, RocketPod1_triple and AShM1_single** | |
 
 Every hangar that offers the UH-90 also offers the AH-90. A mission that restricts the UH-90 restricts the AH-90 too.
 

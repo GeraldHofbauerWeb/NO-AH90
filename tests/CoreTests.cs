@@ -43,8 +43,24 @@ namespace NOAH90.Tests
         [Fact]
         public void TheAgreedAdditions()
         {
-            Assert.Equal(new[] { "AGM1_quad", "AGM_heavy_double", "Rocket2_4Podx3", "RocketPod1_triple", "AShM1_single" },
+            Assert.Equal(new[] { "AGM1_quad", "AGM_heavyx2", "Rocket2_4Podx3", "RocketPod1_triple", "AShM1_single" },
                 WeaponTable.FuselageAdditions);
+        }
+
+        // The game looks mounts up by jsonKey. Asset names differ for some
+        // (AGM_heavy_double is AGM_heavyx2, turret_25mm_flexpod is
+        // Gunpod_25mm_flex), and 0.1.0 shipped without the heavy AGM because of
+        // that. These are the jsonKeys the Chicane's stub pylons offer (0.34.6).
+        [Fact]
+        public void AdditionsAreJsonKeysTheChicaneOffers()
+        {
+            string[] chicaneStubPylons =
+            {
+                "RocketPod1_triple", "AGM1_quad", "AGM_heavyx2", "Gunpod_25mm_flex", "IRMS1_triple",
+                "AIR-2_Genie_single", "AGM2_6Pod", "Rocket2_4Podx3",
+            };
+            foreach (string key in WeaponTable.FuselageAdditions.Where(k => k != "AShM1_single"))
+                Assert.Contains(key, chicaneStubPylons);
         }
 
         [Fact]

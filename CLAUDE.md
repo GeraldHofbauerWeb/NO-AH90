@@ -76,7 +76,7 @@ The version lives only in `src/NOAH90.csproj` (`<Version>`).
 ## Multiplayer and the dedicated server
 
 - The mod appends `_NO-AH90-v<version>` to the game version. Every player and the server need the same build, and the
-  same other mods (with NO-RevokerECR: `0.34.6_NO-RevokerECR-v…_NO-AH90-v…`).
+  same other mods (with NO-RevokerECR: `0.34.6_NO-AH90-v…_NO-RevokerECR-v…`; NO-AH90 loads first, also in the network index).
 - There is no `[BepInProcess]` filter, on purpose (the EA-12's 1.0.1 fix). A test guards against it coming back.
 - The io-main server gets the mod only with Gerry's OK and with 0 players. NO-Commander's `install.sh` only knows the
   EA-12 bundle so far; copy the NOMM folder into the instance's `BepInEx/plugins/` the same way (uid 1000, `.new` + `mv`).

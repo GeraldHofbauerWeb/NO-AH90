@@ -14,9 +14,11 @@ namespace NOAH90.Core
         public static readonly string[] FuselageSets = { "Left Fuselage Pylon", "Right Fuselage Pylon" };
 
         // Added after the Ibis's own fuselage pylon options, in this order.
+        // These are jsonKeys, which can differ from the asset names: Seb's
+        // "AGM_heavy_double" (the Chicane's double heavy AGM) is AGM_heavyx2.
         public static readonly string[] FuselageAdditions =
         {
-            "AGM1_quad", "AGM_heavy_double", "Rocket2_4Podx3", "RocketPod1_triple", "AShM1_single",
+            "AGM1_quad", "AGM_heavyx2", "Rocket2_4Podx3", "RocketPod1_triple", "AShM1_single",
         };
 
         // The vanilla options followed by the additions they do not have yet.
