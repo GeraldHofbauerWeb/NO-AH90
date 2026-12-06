@@ -1,0 +1,45 @@
+# AH-90 Imp
+
+The AH-90 Imp is an attack variant of the UH-90 Ibis for Nuclear Option, available as its own helicopter at rank 3.
+
+The first version uses the Ibis model as it is. Changes to the model and the pylons are planned for later versions.
+
+## Changes from the UH-90 Ibis
+
+| | **AH-90 Imp** | UH-90 Ibis |
+|---|---|---|
+| **Rank / price** | **3 / $40m** | 1 / $29.5m |
+| **IR flares** | **x128** | x64 |
+| **Radar ECM** | **yes, as on the SAH-46 Chicane** | no |
+| **Capacitor** | **400kJ** | 250kJ |
+| **Laser designator** | **4 targets** | 2 targets |
+| **Door guns** | **none** | 12.7mm or 40mm grenade launcher |
+| **Fuselage pylons** | **the Ibis options, plus AGM1_quad, AGM_heavy_double, Rocket2_4Podx3, RocketPod1_triple and AShM1_single** | |
+
+Every hangar that offers the UH-90 also offers the AH-90. A mission that restricts the UH-90 restricts the AH-90 too.
+
+The UH-90 itself is left unchanged. The mod builds the AH-90 as a copy when the game starts and checks the UH-90 against it every time; the BepInEx log then says "Vanilla check passed".
+
+## Installation
+
+Install it through NOMM, the Nuclear Option Mod Manager. Without NOMM, download the zip from the [releases](https://github.com/GeraldHofbauerWeb/NO-AH90/releases) page and put `NOAH90.dll` into `Nuclear Option/BepInEx/plugins/`. Both ways need BepInEx 5.
+
+## Multiplayer
+
+Every player in a session needs the same version of this mod and the same other aircraft and weapon mods. The mod adds its tag to the game version (for example `0.34.6_NO-AH90-v0.1.0`), so the lobby list only shows lobbies with exactly the same mods, and joining any other lobby fails with "Incorrect version". A dedicated server needs the mod as well, in the same version as the players.
+
+## If something is wrong
+
+Turn on `DebugDump` for NO-AH90 in the game's config menu (F1), or set `DebugDump = true` in `BepInEx/config/xyz.geraldhofbauer.noah90.cfg`. Restart the game and attach `BepInEx/LogOutput.log` to an issue.
+
+## Building
+
+`scripts/make-refs.sh` creates reference assemblies from your installed game in `lib/refs/`. They are not in the repository because they come from the game's own code. `scripts/build.sh` then builds the plugin and runs the tests in a .NET SDK container.
+
+## Credits
+
+Seb designed the AH-90 and its values.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

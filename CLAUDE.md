@@ -1,0 +1,96 @@
+# NO-AH90: notes for Claude sessions
+
+This repo is the AH-90 Imp mod for Nuclear Option. It is a BepInEx plugin that clones the UH-90 Ibis at game start into
+a separate attack helicopter (jsonKey `AH90`, prefab hash `0x41483930`, ASCII "AH90") with Seb's countermeasure, laser
+and weapon changes. The vanilla Ibis stays untouched. Public name: "AH-90 Imp". GitHub: `GeraldHofbauerWeb/NO-AH90`
+(MIT). It was started on 2026-12-06 as a copy of NO-RevokerECR (the EA-12) and follows the same structure and rules;
+the shared code is copied on purpose (Gerry, 2026-12-06), a shared library can come later.
+
+## People and commits
+
+- Seb (Windows) specified the helicopter and tests it in game. Gerry owns the repo and approves releases.
+- **Commits carry no Claude attribution** (Gerry, 2026-12-06, same rule as NO-RevokerECR): no `Co-Authored-By: Claude …`
+  and no `Claude-Session:` line. Every commit ends with `Co-Authored-By: Seb <seb.762.51@gmail.com>` instead. This
+  overrides the default attribution reminder. The same applies to PR bodies and release notes.
+- In anything public (README, commits, release texts, code comments), write "Seb", never "Sebi".
+- Commit subjects use `type: …` prefixes (`feat:`, `fix:`, `docs:`, `chore:`), messages in German as in NO-RevokerECR.
+  Code comments are English like the code they were copied from.
+- If the mod gets a NOMNOM entry, `isAiAssisted` is a disclosure field and is `True`.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `src/Core/` | No game or Unity dependency, so it is unit-tested: `Ah90Spec` (all AH-90 values, Seb's spec), `WeaponTable` (removed set, fuselage additions, `SetIndex` for renumbering), `FlareSplit`, `VersionTag` |
+| `src/Game/` | Game-dependent code: `Registry` (the hooks), `Builder` (the clone), `VanillaCheck`, `Inspector` (debug dump), `VersionTagPatch`, `Reflect` |
+| `src/Plugin.cs` | Entry point. Applies the patches and logs the hooked methods at start ("Hooks: …") |
+| `tests/` | xUnit tests for `src/Core`, plus the source guard `PluginHasNoProcessFilter` |
+| `scripts/` | Build, packaging and local install (see below) |
+| `lib/refs/`, `build/`, `dist/` | Generated, not in git |
+
+How the changes are made (all verified in the decompiled game code, 0.34.6):
+
+- **ECM:** the Chicane's `RadarJammer` ("Radar ECM") is copied onto the clone's root with `Reflect.CopySerialized`, then
+  its `aircraft` field is pointed at the clone. It is a plain component; its Awake registers it with the
+  countermeasures and adds its 100 kJ to the capacitor. The capacitor (`PowerSupply.maxCharge`) is set to 400 minus the
+  jammers' capacitance, and `maxPower` comes from the Chicane (60; the HUD power bar is drawn power over maxPower).
+- **Door guns:** the "Door guns" set is removed from `WeaponManager.hardpointSets`. Loadouts and `precludingHardpointSets`
+  refer to sets by position, so they are renumbered (`SetIndex`). Its hardpoints get `Hardpoint.ShowPylon(false)` once,
+  because the game only hides pylon models when it applies a loadout to a set.
+- **Fuselage pylons:** `WeaponTable.FuselageAdditions` are appended to the Ibis's own options on both fuselage sets.
+
+The plugin hooks exactly four methods: `Application.version` (getter), `Encyclopedia.AfterLoad`, `Hangar.Awake` and
+`FactionHQ.OnMissionLoad`. Every hook catches its own exceptions and reports them once through `Plugin.Fail`, so a
+problem in the mod never breaks the game's code path. Adding a hook needs a good reason.
+
+Prefab data (hardpoint sets, loadouts, countermeasures, capacitor) can be read offline from the game files with UnityPy
+(`resources.assets`, Unity 2022.3.62f2, with a typetree generator loaded from `Managed/`), so values do not need a game
+start.
+
+## Build and install
+
+All scripts run from anywhere and use a .NET 8 SDK container when no local `dotnet` exists. The game path defaults to
+`/mnt/games/SteamLibrary/steamapps/common/Nuclear Option` (override with `GAME=`).
+
+1. `scripts/make-refs.sh`: makes `lib/refs/` from the installed game. Needed before the first build and after every
+   game update. Never commit `lib/refs/`.
+2. `scripts/build.sh`: builds, runs the tests and packs `dist/NO-AH90-<version>.zip` (just the DLL at the root, the
+   layout NOMM expects). It wipes `dist/` first.
+3. `scripts/bundle-nomm.sh`: packs `dist/NO-AH90-<version>-NOMM.zip` (folder with DLL and `meta.json`, plus a German
+   `LIESMICH.txt`) for testers. Deliberately no `.nommpack`: importing one disables every mod not in the pack.
+4. `scripts/install-local.sh`: installs into Gerry's game the way NOMM would, wherever NOMM keeps it (also
+   `BepInEx/disabledPlugins/`), so it never switches the mod on by itself.
+
+The version lives only in `src/NOAH90.csproj` (`<Version>`).
+
+## Checking a change in game
+
+- `DebugDump = true` in the BepInEx config writes the sensors, countermeasures, capacitor, laser, part masses and
+  weapon options of the UH-90, the Chicane and the finished AH-90 to the BepInEx log.
+- `VanillaCheck` snapshots the Ibis, the Chicane and the added mounts before the build and compares them afterwards.
+  The log must say "Vanilla check passed".
+- Verify any claim about game mechanics in the decompiled game code before passing it to Seb or Gerry.
+- The Chicane racks on the Ibis fuselage pylons were made for the Chicane's stub wings; how they sit needs a look in
+  the hangar.
+
+## Multiplayer and the dedicated server
+
+- The mod appends `_NO-AH90-v<version>` to the game version. Every player and the server need the same build, and the
+  same other mods (with NO-RevokerECR: `0.34.6_NO-RevokerECR-v…_NO-AH90-v…`).
+- There is no `[BepInProcess]` filter, on purpose (the EA-12's 1.0.1 fix). A test guards against it coming back.
+- The io-main server gets the mod only with Gerry's OK and with 0 players. NO-Commander's `install.sh` only knows the
+  EA-12 bundle so far; copy the NOMM folder into the instance's `BepInEx/plugins/` the same way (uid 1000, `.new` + `mv`).
+
+## Releases
+
+Releases are outward-facing and need Gerry's explicit OK.
+
+1. Bump `<Version>`, run `scripts/build.sh` (and `scripts/bundle-nomm.sh` if testers need a bundle).
+2. Commit (Seb trailer), tag `vX.Y.Z`, push.
+3. Create a GitHub release with exactly one asset: `dist/NO-AH90-X.Y.Z.zip`.
+4. A NOMNOM listing does not exist yet; adding one is a PR to KopterBuzz/NOMNOM (ask Gerry first).
+
+## CI
+
+`.github/workflows/test.yml` runs `dotnet test` on `ubuntu-latest` and reports to pipepush (project `no-ah90`). It stays
+on GitHub-hosted runners because a public repo must not run fork PRs on a self-hosted machine.

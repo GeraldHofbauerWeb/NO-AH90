@@ -1,0 +1,31 @@
+namespace NOAH90.Core
+{
+    // The AH-90 Imp as Seb specified it on 2026-12-06. Everything not listed
+    // here stays as on the vanilla UH-90 Ibis, including the model; changes to
+    // the model and the pylons are planned for later versions.
+    public static class Ah90Spec
+    {
+        // Game jsonKeys (game 0.34.6).
+        public const string OriginalKey = "UtilityHelo1";  // UH-90 Ibis
+        public const string EcmDonorKey = "AttackHelo1";   // SAH-46 Chicane
+
+        public const string JsonKey = "AH90";
+        // Mirage prefab hash of the cloned prefab: ASCII "AH90". It must differ
+        // from the Ibis's, or clients would spawn an Ibis for it.
+        public const int PrefabHash = 0x41483930;
+
+        public const string FullName = "AH-90 Imp";
+        public const string ShortName = "AH-90";
+        // Placeholder until Seb writes the encyclopedia text.
+        public const string Description = "Attack variant of the UH-90 Ibis.";
+
+        public const int Rank = 3;
+        public const float PriceMillions = 40f;
+        public const int Flares = 128;
+        // Capacitor as the HUD shows it, the same as the Chicane's: 300 kJ
+        // plus the 100 kJ its "Radar ECM" adds at spawn (RadarJammer.capacitance).
+        // The Ibis has 250 kJ and no ECM.
+        public const float CapacitorKJ = 400f;
+        public const int LaserTargets = 4;
+    }
+}
