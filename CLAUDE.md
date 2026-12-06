@@ -42,14 +42,16 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   0.2.0) and appends `FuselageAdditions`. The default loadout has `FuselageDefault` (AGM-48 x4) on both fuselage pylons;
   AI loadouts get `EcmPodReplacement` where the Ibis's carry the ECM pod. Keys are jsonKeys, not asset names
   (`AGM_heavy_double` is `AGM_heavyx2`); check new ones against the game log or the NO-Companion export.
-- **Nose turret (0.3.0):** a new set "Nose Turret" with one `Hardpoint` built in code on a new empty GameObject under
-  the `nose` part (`NoseTurret`: z = 5.9, 0.35 m recessed into the hull, like the VL-49's floor hatch mount). All
-  arrays of the hardpoint are set (`pylonOptions` via reflection, `ShowPylon` walks it), `HardpointIndex = -1` (only the
-  HUD pylon display uses it). The option is the AH-90's copy `AH90_12.7mmRotaryTurret` of the VL-49's
-  `12.7mmRotaryTurret` (RCS 0.05 instead of 0.1); the mount prefab carries model, `Turret` and `Gun`, and
-  `Hardpoint.SpawnMount` hooks the turret into the helicopter's weapons and its EOTS, so the AI gunner works as on the
-  VL-49. Every loadout gets an entry for the new set. Unverified until tested: how it looks, whether rearward bursts
-  hit the own nose gear (bullets raycast against every collider), and the retracting nose gear.
+- **Nose turret (0.3.0, 0.4.0):** a new set "Nose Turret", inserted first in the menu (other sets and their exclusions
+  move up by one), with one `Hardpoint` built in code on a new empty GameObject under the `nose` part (`NoseTurret`:
+  z = 5.6, 0.25 m into the hull, as deep as the hull under the cockpit footwell is thick). All arrays of the hardpoint
+  are set (`pylonOptions` via reflection, `ShowPylon` walks it), `HardpointIndex = -1` (only the HUD pylon display
+  uses it). The option `AH90_12.7mmRotaryTurret` is a copy of the VL-49's `12.7mmRotaryTurret` with its own prefab copy
+  in storage: RCS 0.05, `GearSafety` on (the station does not fire unless the gear is locked up), `traverseRange` 90
+  and an extra exclusion `FiringCone` around straight back (target choice skips it, aim stops at it), and a `GearStow`
+  component that calls the game's `Turret.SetStowed` from `Aircraft.onSetGear` (stows from "Extending" until
+  "LockedRetracted"). `Hardpoint.SpawnMount` hooks the turret into the helicopter's weapons and its EOTS, so the AI
+  gunner works as on the VL-49. The vanilla check also covers the VL-49 turret's traverse, cones and safety.
 
 The plugin hooks exactly four methods: `Application.version` (getter), `Encyclopedia.AfterLoad`, `Hangar.Awake` and
 `FactionHQ.OnMissionLoad`. Every hook catches its own exceptions and reports them once through `Plugin.Fail`, so a

@@ -123,7 +123,16 @@ namespace NOAH90.Game
             }
             sb.AppendLine($"{key}: {m.name} \"{m.mountName}\" ammo={m.ammo} mass={F(m.mass)} emptyMass={F(m.emptyMass)} " +
                 $"RCS={F(m.RCS)} emptyRCS={F(m.emptyRCS)} drag={F(m.drag)} emptyDrag={F(m.emptyDrag)} " +
-                $"info={(m.info != null ? m.info.weaponName : "none")} prefab={(m.prefab != null ? m.prefab.name : "none")}");
+                $"info={(m.info != null ? m.info.weaponName : "none")} prefab={(m.prefab != null ? m.prefab.name : "none")} " +
+                $"gearSafety={m.GearSafety} groundSafety={m.GroundSafety}");
+            Turret turret = m.prefab != null ? m.prefab.GetComponentInChildren<Turret>(true) : null;
+            if (turret != null)
+            {
+                FiringCone[] cones = Reflect.Get<FiringCone[]>(turret, "firingCones") ?? new FiringCone[0];
+                sb.AppendLine($"{key} turret: {Reflect.Describe(turret, "traverseRange", "minElevation", "maxElevation", "manual")} " +
+                    $"cones=[{string.Join("; ", cones.Select(c => Reflect.Describe(c, "coneAngle", "exclusion")))}] " +
+                    $"components={string.Join(",", m.prefab.GetComponentsInChildren<MonoBehaviour>(true).Select(b => b.GetType().Name))}");
+            }
         }
 
         private static string Keys(IEnumerable<WeaponMount> mounts)

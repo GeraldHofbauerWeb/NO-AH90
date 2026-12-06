@@ -171,7 +171,9 @@ namespace NOAH90.Tests
     }
 
     // Seb, 2026-12-06: the VL-49's 12.7 mm rotary turret under the nose, own
-    // copy with the door gun's RCS, preselected.
+    // copy with the door gun's RCS, preselected; 0.4.0: 30 cm further back,
+    // first in the menu, cannot hit the helicopter, safe and stowed with the
+    // gear down.
     public class NoseTurretTests
     {
         private const float Precision = 1e-4f;
@@ -189,42 +191,68 @@ namespace NOAH90.Tests
         }
 
         [Fact]
-        public void ANewSetNotOneTheMenuAlreadyHas()
+        public void ANewSetFirstInTheMenu()
         {
+            Assert.Equal(0, NoseTurret.SetPosition);
             Assert.DoesNotContain(NoseTurret.SetName, WeaponTable.FuselageSets);
             Assert.DoesNotContain(NoseTurret.SetName, WeaponTable.RemovedSets);
         }
 
         [Fact]
-        public void UnderTheNoseAheadOfTheGear()
+        public void CannotHitTheHelicopter()
         {
-            // Under the nose, about 1.5 m or more ahead of the nose gear and
-            // past the end of the cockpit floor (z = 5.8).
+            // Everything of the helicopter lies behind or above the turret:
+            // the front half below the horizon is all it may cover.
+            Assert.InRange(NoseTurret.TraverseLimit, 1f, 90f);
+            Assert.True(NoseTurret.RearExclusionAngle >= 90f);
+            Assert.True(NoseTurret.TraverseLimit + NoseTurret.RearExclusionAngle <= 180f);
+        }
+
+        [Fact]
+        public void SafeWithTheGearDown()
+        {
+            Assert.True(NoseTurret.GearSafety);
+        }
+
+        [Fact]
+        public void ThirtyCentimetresFurtherBackAndClearOfTheExtendedGear()
+        {
+            Assert.Equal(5.9f - 0.3f, NoseTurret.Z, Precision);
             Assert.InRange(NoseTurret.AheadOfNoseGear, 1.4f, 2.4f);
-            Assert.True(NoseTurret.Z >= 5.8f);
+            // The turret body never reaches the extended nose wheel; the barrel
+            // cannot swing back to it (TraverseLimit).
+            Assert.True(NoseTurret.GapToNoseWheel > 0.5f);
         }
 
         [Fact]
-        public void RecessedAndClearOfTheGround()
+        public void RecessedButNotIntoTheCockpit()
         {
-            // The top sits inside the hull, as in the VL-49's floor hatch (0.46 m there).
-            Assert.InRange(NoseTurret.Recess, 0.2f, 0.5f);
             Assert.True(NoseTurret.MountY > NoseTurret.HullUndersideY);
-            // Hung fully below the hull it would reach lower than the nose wheel.
-            Assert.True(NoseTurret.HullUndersideY - NoseTurret.TurretDepth > NoseTurret.NoseWheelBottomY - 0.5f);
-            Assert.Equal(-2.174f, NoseTurret.TurretBottomY, Precision);
-            Assert.True(NoseTurret.GroundClearance >= 0.4f);
+            Assert.True(NoseTurret.MountY <= NoseTurret.CockpitFloorY);
+            Assert.Equal(-1.942f, NoseTurret.MountY, Precision);
+            Assert.Equal(-2.589f, NoseTurret.TurretBottomY, Precision);
+            // Seb accepted 0.19 m below the nose wheel's ground line.
+            Assert.True(NoseTurret.GroundClearance >= 0.15f);
         }
 
         [Fact]
-        public void LoadoutsGetAnEntryForTheNewSet()
+        public void LoadoutsGetTheTurretFirst()
         {
             // The AH-90's default loadout after the removals: 5 sets.
             string[] five = { "AGM1_quad", "AGM1_quad", null, "AGM1_rotaryLauncher_UtilityHelo1", "UGV1_grenadex1" };
-            Assert.Equal(five.Append(NoseTurret.Key), NoseTurret.Appended(five, 5, NoseTurret.Key));
-            // Shorter lists are padded first, so the entry lands on the new set.
-            Assert.Equal(new[] { "a", null, null, "t" }, NoseTurret.Appended(new[] { "a" }, 3, "t"));
-            Assert.Equal(new string[] { null, null, "t" }, NoseTurret.Appended<string>(null, 2, "t"));
+            Assert.Equal(new[] { NoseTurret.Key }.Concat(five), NoseTurret.Inserted(five, 5, 0, NoseTurret.Key));
+            // Shorter lists are padded first, so every entry keeps its set.
+            Assert.Equal(new[] { "t", "a", null, null }, NoseTurret.Inserted(new[] { "a" }, 3, 0, "t"));
+            Assert.Equal(new string[] { "t", null, null }, NoseTurret.Inserted<string>(null, 2, 0, "t"));
+        }
+
+        [Fact]
+        public void CargoBayExclusionsMoveUpWithTheirSets()
+        {
+            // After the removals: 2 Cargo Bay (excludes 3, 4), 3 and 4 (exclude 2).
+            Assert.Equal(new byte[] { 4, 5 }, NoseTurret.ExclusionsAfterInsert(new byte[] { 3, 4 }, 0));
+            Assert.Equal(new byte[] { 3 }, NoseTurret.ExclusionsAfterInsert(new byte[] { 2 }, 0));
+            Assert.Empty(NoseTurret.ExclusionsAfterInsert(null, 0));
         }
     }
 

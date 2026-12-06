@@ -115,14 +115,45 @@ namespace NOAH90.Game
                 Plugin.Log.LogWarning($"AH-90 nose turret: {NoseTurret.Key} already exists (another mod?), no nose turret");
                 return null;
             }
+            if (source.prefab == null || source.prefab.GetComponentInChildren<Turret>(true) == null)
+            {
+                Plugin.Log.LogWarning($"AH-90 nose turret: {NoseTurret.SourceKey} has no turret (game update?), no nose turret");
+                return null;
+            }
+
+            // The AH-90's own copy of the turret prefab, so the VL-49's keeps
+            // turning all the way round. It lives in the inactive storage;
+            // hardpoints instantiate it like any mount prefab.
+            GameObject prefab = Object.Instantiate(source.prefab, storage.transform, false);
+            prefab.name = NoseTurret.Key;
+            Turret turret = prefab.GetComponentInChildren<Turret>(true);
+            Reflect.Set(turret, "traverseRange", NoseTurret.TraverseLimit);
+            // A closed cone around straight back: Turret.AssessTargetPriority
+            // skips targets in it and the aim is held at its edge. On the fixed
+            // root, next to the game's own cone, not on the turning part.
+            var rear = new GameObject("firingConeRearExclusion");
+            rear.transform.SetParent(prefab.transform, false);
+            rear.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            var cone = new FiringCone();
+            Reflect.Set(cone, "transform", rear.transform);
+            Reflect.Set(cone, "coneAngle", NoseTurret.RearExclusionAngle);
+            Reflect.Set(cone, "exclusion", true);
+            FiringCone[] cones = Reflect.Get<FiringCone[]>(turret, "firingCones") ?? new FiringCone[0];
+            Reflect.Set(turret, "firingCones", cones.Append(cone).ToArray());
+            prefab.AddComponent<GearStow>();
+
             WeaponMount mount = Object.Instantiate(source);
             mount.name = NoseTurret.Key;
             mount.jsonKey = NoseTurret.Key;
+            mount.prefab = prefab;
             mount.RCS = NoseTurret.Rcs;
             mount.emptyRCS = NoseTurret.Rcs;
+            mount.GearSafety = NoseTurret.GearSafety;
             Plugin.Log.LogInfo($"AH-90 nose turret mount {mount.jsonKey} \"{mount.mountName}\": ammo={mount.ammo} mass={Reflect.Format(mount.mass)} " +
                 $"emptyMass={Reflect.Format(mount.emptyMass)} RCS={Reflect.Format(mount.RCS)} (VL-49: {Reflect.Format(source.RCS)}) " +
-                $"drag={Reflect.Format(mount.drag)} emptyDrag={Reflect.Format(mount.emptyDrag)}");
+                $"drag={Reflect.Format(mount.drag)} emptyDrag={Reflect.Format(mount.emptyDrag)} gearSafety={mount.GearSafety} (VL-49: {source.GearSafety}), " +
+                Reflect.Describe(turret, "traverseRange", "minElevation", "maxElevation") + $", firing cones {cones.Length} + rear exclusion " +
+                $"{Reflect.Format(NoseTurret.RearExclusionAngle)} deg");
             return mount;
         }
 
@@ -170,8 +201,22 @@ namespace NOAH90.Game
                 weaponOptions = new List<WeaponMount> { null, turret },
                 hardpoints = new List<Hardpoint> { hardpoint },
             };
+            // First in the menu: every other set moves up by one, and so do the
+            // exclusions that refer to them by position.
             int before = manager.hardpointSets.Length;
-            manager.hardpointSets = manager.hardpointSets.Append(set).ToArray();
+            int at = Math.Min(NoseTurret.SetPosition, before);
+            foreach (HardpointSet other in manager.hardpointSets)
+                other.precludingHardpointSets = NoseTurret.ExclusionsAfterInsert(other.precludingHardpointSets, at);
+            var sets = manager.hardpointSets.ToList();
+            sets.Insert(at, set);
+            manager.hardpointSets = sets.ToArray();
+            // The set after it may be mirrored from the one before it; a new
+            // neighbour in front would break that pair.
+            if (at + 1 < sets.Count && sets[at + 1].SymmetryWithPrev)
+            {
+                sets[at + 1].SymmetryWithPrev = false;
+                Plugin.Log.LogWarning($"AH-90 nose turret: \"{sets[at + 1].name}\" was mirrored from the set before it, no longer");
+            }
 
             // Every loadout gets an entry for the new set: the hangar default
             // and the AI loadouts carry the turret, the empty loadout does not.
@@ -180,16 +225,17 @@ namespace NOAH90.Game
             if (p.loadouts != null)
             {
                 for (int i = 0; i < p.loadouts.Count; i++)
-                    p.loadouts[i].weapons = NoseTurret.Appended(p.loadouts[i].weapons, before, i == 0 ? null : preset);
+                    p.loadouts[i].weapons = NoseTurret.Inserted(p.loadouts[i].weapons, before, at, i == 0 ? null : preset);
             }
             if (p.StandardLoadouts != null)
             {
                 foreach (StandardLoadout standard in p.StandardLoadouts.Where(s => s.loadout != null))
-                    standard.loadout.weapons = NoseTurret.Appended(standard.loadout.weapons, before, preset);
+                    standard.loadout.weapons = NoseTurret.Inserted(standard.loadout.weapons, before, at, preset);
             }
-            Plugin.Log.LogInfo($"AH-90 nose turret: set \"{set.name}\" {before} at {Inspector.PathOf(prefab, point.transform)}, " +
+            Plugin.Log.LogInfo($"AH-90 nose turret: set \"{set.name}\" {at} of {sets.Count} at {Inspector.PathOf(prefab, point.transform)}, " +
                 $"position {prefab.transform.InverseTransformPoint(point.transform.position).ToString("F3")} on part {part.name}, " +
-                $"turret bottom y={Reflect.Format(NoseTurret.TurretBottomY)}, {Reflect.Format(NoseTurret.GroundClearance)} m above the nose wheel's ground line");
+                $"turret bottom y={Reflect.Format(NoseTurret.TurretBottomY)}, {Reflect.Format(NoseTurret.GroundClearance)} m above the nose wheel's ground line, " +
+                $"{Reflect.Format(NoseTurret.GapToNoseWheel)} m ahead of the extended nose wheel");
         }
 
         // One change failing leaves that value as on the Ibis and is logged;
