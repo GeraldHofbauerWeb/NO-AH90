@@ -34,10 +34,14 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   its `aircraft` field is pointed at the clone. It is a plain component; its Awake registers it with the
   countermeasures and adds its 100 kJ to the capacitor. The capacitor (`PowerSupply.maxCharge`) is set to 400 minus the
   jammers' capacitance, and `maxPower` comes from the Chicane (60; the HUD power bar is drawn power over maxPower).
-- **Door guns:** the "Door guns" set is removed from `WeaponManager.hardpointSets`. Loadouts and `precludingHardpointSets`
-  refer to sets by position, so they are renumbered (`SetIndex`). Its hardpoints get `Hardpoint.ShowPylon(false)` once,
-  because the game only hides pylon models when it applies a loadout to a set.
-- **Fuselage pylons:** `WeaponTable.FuselageAdditions` are appended to the Ibis's own options on both fuselage sets.
+- **Removed sets:** "Door guns" (0.1.0) and "Slingload Hook" (0.2.0) are removed from `WeaponManager.hardpointSets`, one
+  after the other. Loadouts and `precludingHardpointSets` refer to sets by position, so they are renumbered (`SetIndex`).
+  Their hardpoints get `Hardpoint.ShowPylon(false)` once, because the game only hides pylon models when it applies a
+  loadout to a set. A change to the set list changes the network loadout layout: always bump the version with it.
+- **Fuselage pylons:** `WeaponTable.FuselageOptions` takes the Ibis's options, drops `FuselageRemovals` (the ECM pod,
+  0.2.0) and appends `FuselageAdditions`. The default loadout has `FuselageDefault` (AGM-48 x4) on both fuselage pylons;
+  AI loadouts get `EcmPodReplacement` where the Ibis's carry the ECM pod. Keys are jsonKeys, not asset names
+  (`AGM_heavy_double` is `AGM_heavyx2`); check new ones against the game log or the NO-Companion export.
 
 The plugin hooks exactly four methods: `Application.version` (getter), `Encyclopedia.AfterLoad`, `Hangar.Awake` and
 `FactionHQ.OnMissionLoad`. Every hook catches its own exceptions and reports them once through `Plugin.Fail`, so a

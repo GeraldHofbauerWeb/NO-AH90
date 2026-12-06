@@ -40,56 +40,83 @@ namespace NOAH90.Tests
 
     public class WeaponTableTests
     {
+        // The Ibis's fuselage pylon options as jsonKeys (game log, 0.34.6).
+        private static readonly string[] IbisFuselage =
+        {
+            "Gunpod_25mm_flex", "ECMPod1", "IRMS1_double", "AGM1_double_compact", "RocketPod1_single",
+            "Rocket2_4Pod", "ATGM1_quad", "AGM_scanner1_double_compact",
+        };
+
         [Fact]
         public void TheAgreedAdditions()
         {
-            Assert.Equal(new[] { "AGM1_quad", "AGM_heavyx2", "Rocket2_4Podx3", "RocketPod1_triple", "AShM1_single" },
-                WeaponTable.FuselageAdditions);
+            Assert.Equal(new[]
+            {
+                "AGM1_quad", "AGM_heavyx2", "Rocket2_4Podx3", "RocketPod1_triple", "AShM1_single",
+                "AShM2_double", "IRMS1_triple", "AAM3_double",
+            }, WeaponTable.FuselageAdditions);
         }
 
-        // The game looks mounts up by jsonKey. Asset names differ for some
+        // The game looks mounts up by jsonKey, and asset names differ for some
         // (AGM_heavy_double is AGM_heavyx2, turret_25mm_flexpod is
-        // Gunpod_25mm_flex), and 0.1.0 shipped without the heavy AGM because of
-        // that. These are the jsonKeys the Chicane's stub pylons offer (0.34.6).
+        // Gunpod_25mm_flex): 0.1.0 shipped without the heavy AGM because of
+        // that. Every addition is a jsonKey seen in the game (0.34.6): the
+        // Chicane's stub pylons, the FS-12's inner wing pylons (AShM1_single)
+        // and the NO-Companion export (AShM2_double, AAM3_double).
         [Fact]
-        public void AdditionsAreJsonKeysTheChicaneOffers()
+        public void AdditionsAreJsonKeysSeenInTheGame()
         {
-            string[] chicaneStubPylons =
+            string[] seen =
             {
                 "RocketPod1_triple", "AGM1_quad", "AGM_heavyx2", "Gunpod_25mm_flex", "IRMS1_triple",
                 "AIR-2_Genie_single", "AGM2_6Pod", "Rocket2_4Podx3",
+                "AShM1_single", "AShM2_double", "AAM3_double",
             };
-            foreach (string key in WeaponTable.FuselageAdditions.Where(k => k != "AShM1_single"))
-                Assert.Contains(key, chicaneStubPylons);
+            foreach (string key in WeaponTable.FuselageAdditions) Assert.Contains(key, seen);
         }
 
         [Fact]
-        public void BothFuselagePylonsAndNoDoorGuns()
+        public void BothFuselagePylonsWithoutDoorGunsAndHook()
         {
             Assert.Equal(new[] { "Left Fuselage Pylon", "Right Fuselage Pylon" }, WeaponTable.FuselageSets);
-            Assert.Equal("Door guns", WeaponTable.RemovedSet);
-            Assert.DoesNotContain(WeaponTable.RemovedSet, WeaponTable.FuselageSets);
+            Assert.Equal(new[] { "Door guns", "Slingload Hook" }, WeaponTable.RemovedSets);
+            Assert.Empty(WeaponTable.RemovedSets.Intersect(WeaponTable.FuselageSets));
         }
 
         [Fact]
-        public void AdditionsComeAfterTheVanillaOptionsWithoutDuplicates()
+        public void FuselageOptionsLoseTheEcmPodAndGainTheAdditions()
         {
-            // The Ibis's fuselage pylon options (game files, 0.34.6).
-            string[] vanilla =
-            {
-                "turret_25mm_flexpod", "ECMPod1", "IRMS1_double", "AGM1_double_compact", "RocketPod1_single",
-                "Rocket2_4Pod", "ATGM1_quad", "AGM_scanner1_double_compact",
-            };
-            List<string> merged = WeaponTable.WithAdditions(vanilla, WeaponTable.FuselageAdditions);
-            Assert.Equal(vanilla.Concat(WeaponTable.FuselageAdditions), merged);
-            Assert.Equal(13, merged.Count);
-            Assert.Equal(new[] { "a", "b", "c" }, WeaponTable.WithAdditions(new[] { "a", "b" }, new[] { "b", "c" }));
+            List<string> options = WeaponTable.FuselageOptions(IbisFuselage);
+            Assert.DoesNotContain("ECMPod1", options);
+            Assert.Equal(IbisFuselage.Where(k => k != "ECMPod1").Concat(WeaponTable.FuselageAdditions), options);
+            // With the game's "empty" entry the menu shows 16.
+            Assert.Equal(15, options.Count);
+        }
+
+        [Fact]
+        public void AnAdditionTheGameAlreadyOffersIsNotListedTwice()
+        {
+            List<string> options = WeaponTable.FuselageOptions(new[] { "AGM1_quad", "ECMPod1" });
+            Assert.Equal(1, options.Count(k => k == "AGM1_quad"));
+        }
+
+        [Fact]
+        public void DefaultIsAgm48QuadAndTheEcmPodIsReplacedInLoadouts()
+        {
+            Assert.Equal("AGM1_quad", WeaponTable.FuselageDefault);
+            Assert.Contains(WeaponTable.FuselageDefault, WeaponTable.FuselageOptions(IbisFuselage));
+            Assert.Contains(WeaponTable.EcmPodReplacement, WeaponTable.FuselageOptions(IbisFuselage));
+            // The Ibis's "Gunship" AI loadout, after removing door guns and hook.
+            Assert.Equal(new[] { "Gunpod_25mm_flex", "AGM1_quad", null, "AGM1_rotaryLauncher_UtilityHelo1", null },
+                WeaponTable.WithoutRemovedOptions(
+                    new[] { "Gunpod_25mm_flex", "ECMPod1", null, "AGM1_rotaryLauncher_UtilityHelo1", null },
+                    WeaponTable.EcmPodReplacement));
         }
 
         [Fact]
         public void NothingNuclear()
         {
-            foreach (string key in WeaponTable.FuselageAdditions)
+            foreach (string key in WeaponTable.FuselageAdditions.Append(WeaponTable.FuselageDefault))
             {
                 foreach (string marker in new[] { "nuclear", "Nuke", "20kt", "Genie" })
                     Assert.DoesNotContain(marker, key, System.StringComparison.OrdinalIgnoreCase);
@@ -99,7 +126,8 @@ namespace NOAH90.Tests
 
     // The Ibis's sets (0.34.6): 0 Left Fuselage Pylon, 1 Right Fuselage Pylon,
     // 2 Door guns, 3 Cargo Bay (excludes 4, 5), 4 Cargo Bay (Front) (excludes 3),
-    // 5 Cargo Bay (Rear) (excludes 3), 6 Slingload Hook.
+    // 5 Cargo Bay (Rear) (excludes 3), 6 Slingload Hook. The builder removes the
+    // door guns first (2), then the hook (6, by then at 5).
     public class SetIndexTests
     {
         [Fact]
@@ -118,18 +146,25 @@ namespace NOAH90.Tests
         }
 
         [Fact]
+        public void RemovingTheHookAfterwardsLeavesTheCargoBaysAlone()
+        {
+            Assert.Equal(new byte[] { 3, 4 }, SetIndex.Exclusions(SetIndex.Exclusions(new byte[] { 4, 5 }, 2), 5));
+            Assert.Equal(new byte[] { 2 }, SetIndex.Exclusions(SetIndex.Exclusions(new byte[] { 3 }, 2), 5));
+        }
+
+        [Fact]
         public void AnExclusionOfTheRemovedSetDisappears()
         {
             Assert.Equal(new byte[] { 0 }, SetIndex.Exclusions(new byte[] { 0, 2 }, 2));
         }
 
         [Fact]
-        public void LoadoutsLoseTheDoorGunSlot()
+        public void LoadoutsLoseTheDoorGunAndHookSlots()
         {
-            // The Ibis's default loadout (game files, 0.34.6).
-            string[] ibis = { "ECMPod1", "ATGM1_quad", "turret_12.7mm_door", null, "AGM1_rotaryLauncher_UtilityHelo1", "UGV1_grenadex1", "CargoHook" };
-            Assert.Equal(new[] { "ECMPod1", "ATGM1_quad", null, "AGM1_rotaryLauncher_UtilityHelo1", "UGV1_grenadex1", "CargoHook" },
-                SetIndex.Without(ibis, 2));
+            // The Ibis's default loadout as jsonKeys (game log, 0.34.6).
+            string[] ibis = { "ECMPod1", "ATGM1_quad", "Turret_12.7mm_door", null, "AGM1_rotaryLauncher_UtilityHelo1", "UGV1_grenadex1", "CargoHook" };
+            Assert.Equal(new[] { "ECMPod1", "ATGM1_quad", null, "AGM1_rotaryLauncher_UtilityHelo1", "UGV1_grenadex1" },
+                SetIndex.Without(SetIndex.Without(ibis, 2), 5));
             Assert.Equal(new[] { "a", "b" }, SetIndex.Without(new[] { "a", "b" }, 2));
             Assert.Empty(SetIndex.Without<string>(null, 2));
         }

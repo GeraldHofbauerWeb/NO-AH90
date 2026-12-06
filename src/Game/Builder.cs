@@ -151,26 +151,63 @@ namespace NOAH90.Game
         {
             WeaponManager manager = prefab.GetComponentInChildren<WeaponManager>(true)
                 ?? throw new InvalidOperationException("the UH-90 has no weapon manager");
+            AircraftParameters p = def.aircraftParameters;
 
+            // First, so every position below is final.
+            foreach (string name in WeaponTable.RemovedSets) RemoveSet(manager, p, name);
+
+            var fuselage = new List<int>();
             foreach (string name in WeaponTable.FuselageSets)
             {
-                HardpointSet set = manager.hardpointSets.FirstOrDefault(h => h.name == name);
-                if (set == null)
+                int index = Array.FindIndex(manager.hardpointSets, h => h.name == name);
+                if (index < 0)
                 {
-                    Plugin.Log.LogWarning($"AH-90 weapons: no set named \"{name}\", no options added");
+                    Plugin.Log.LogWarning($"AH-90 weapons: no set named \"{name}\", its options stay as on the UH-90");
                     continue;
                 }
-                foreach (string key in WeaponTable.FuselageAdditions)
+                fuselage.Add(index);
+                HardpointSet set = manager.hardpointSets[index];
+                var vanilla = set.weaponOptions.Where(m => m != null).ToList();
+                var options = new List<WeaponMount>();
+                // The game offers "empty" as a null first entry; keep it.
+                if (set.weaponOptions.Count > 0 && set.weaponOptions[0] == null) options.Add(null);
+                foreach (string key in WeaponTable.FuselageOptions(vanilla.Select(m => m.jsonKey)))
                 {
-                    if (!Encyclopedia.WeaponLookup.TryGetValue(key, out WeaponMount mount) || mount == null)
-                    {
-                        Plugin.Log.LogWarning($"AH-90 weapons: weapon mount {key} not found, left out");
-                        continue;
-                    }
-                    if (!set.weaponOptions.Contains(mount)) set.weaponOptions.Add(mount);
+                    WeaponMount mount = vanilla.FirstOrDefault(m => m.jsonKey == key) ?? Mount(key);
+                    if (mount != null) options.Add(mount);
                 }
+                set.weaponOptions = options;
             }
-            RemoveSet(manager, def.aircraftParameters, WeaponTable.RemovedSet);
+
+            // loadouts[1] is what the hangar preselects until the player picks
+            // something for this helicopter (LoadoutSelector.LoadDefaults).
+            WeaponMount preset = Mount(WeaponTable.FuselageDefault);
+            if (preset != null && p.loadouts != null && p.loadouts.Count > 1)
+            {
+                List<WeaponMount> weapons = p.loadouts[1].weapons;
+                foreach (int i in fuselage.Where(i => i < weapons.Count)) weapons[i] = preset;
+            }
+            WeaponMount replacement = Mount(WeaponTable.EcmPodReplacement);
+            foreach (Loadout loadout in (p.loadouts ?? new List<Loadout>()).Concat(
+                         (p.StandardLoadouts ?? new StandardLoadout[0]).Select(s => s.loadout)).Where(l => l?.weapons != null))
+            {
+                loadout.weapons = loadout.weapons
+                    .Select(m => m != null && WeaponTable.FuselageRemovals.Contains(m.jsonKey) ? replacement : m).ToList();
+            }
+            Plugin.Log.LogInfo($"AH-90 weapons: fuselage pylons offer {manager.hardpointSets[fuselage.FirstOrDefault()].weaponOptions.Count} entries; " +
+                $"default loadout {Keys(p.loadouts != null && p.loadouts.Count > 1 ? p.loadouts[1].weapons : null)}");
+        }
+
+        private static WeaponMount Mount(string key)
+        {
+            if (Encyclopedia.WeaponLookup.TryGetValue(key, out WeaponMount mount) && mount != null) return mount;
+            Plugin.Log.LogWarning($"AH-90 weapons: weapon mount {key} not found, left out");
+            return null;
+        }
+
+        private static string Keys(IEnumerable<WeaponMount> mounts)
+        {
+            return mounts == null ? "none" : string.Join(", ", mounts.Select(m => m == null ? "-" : m.jsonKey));
         }
 
         // Takes a hardpoint set out of the menu. Its hardpoints stay on the

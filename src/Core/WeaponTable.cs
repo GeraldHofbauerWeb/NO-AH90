@@ -4,32 +4,53 @@ using System.Linq;
 namespace NOAH90.Core
 {
     // The AH-90's weapon options (Seb, 2026-12-06). The hardpoint sets are the
-    // Ibis's; the door guns are gone and the fuselage pylons offer more.
+    // Ibis's without the door guns and the slingload hook; the fuselage pylons
+    // offer more. All keys are jsonKeys, which can differ from the asset
+    // names: Seb's "AGM_heavy_double" (the Chicane's double heavy AGM) is
+    // AGM_heavyx2.
     public static class WeaponTable
     {
         // No longer offered. The helicopter shows these hardpoints as if they
-        // were set to empty.
-        public const string RemovedSet = "Door guns";
+        // were set to empty. Door guns since 0.1.0, the slingload hook since 0.2.0.
+        public static readonly string[] RemovedSets = { "Door guns", "Slingload Hook" };
 
         public static readonly string[] FuselageSets = { "Left Fuselage Pylon", "Right Fuselage Pylon" };
 
+        // Taken off the fuselage pylons: the ECM is built in (0.2.0).
+        public static readonly string[] FuselageRemovals = { "ECMPod1" };
+
         // Added after the Ibis's own fuselage pylon options, in this order.
-        // These are jsonKeys, which can differ from the asset names: Seb's
-        // "AGM_heavy_double" (the Chicane's double heavy AGM) is AGM_heavyx2.
+        // The first five came in 0.1.0, the last three in 0.2.0.
         public static readonly string[] FuselageAdditions =
         {
             "AGM1_quad", "AGM_heavyx2", "Rocket2_4Podx3", "RocketPod1_triple", "AShM1_single",
+            "AShM2_double", "IRMS1_triple", "AAM3_double",
         };
 
-        // The vanilla options followed by the additions they do not have yet.
-        public static List<string> WithAdditions(IEnumerable<string> vanilla, IEnumerable<string> additions)
+        // What the hangar preselects on both fuselage pylons: AGM-48 x4 (Seb,
+        // 2026-12-06). The Ibis has the ECM pod on the left and AT-145 x4 on
+        // the right.
+        public const string FuselageDefault = "AGM1_quad";
+
+        // What the AI loadouts carry where the Ibis's have the ECM pod.
+        public const string EcmPodReplacement = "AGM1_quad";
+
+        // The vanilla options without the removed ones, followed by the
+        // additions they do not have yet.
+        public static List<string> FuselageOptions(IEnumerable<string> vanilla)
         {
-            var result = vanilla.ToList();
-            foreach (string key in additions)
+            var result = vanilla.Where(k => !FuselageRemovals.Contains(k)).ToList();
+            foreach (string key in FuselageAdditions)
             {
                 if (!result.Contains(key)) result.Add(key);
             }
             return result;
+        }
+
+        // A loadout's keys with every removed fuselage option replaced.
+        public static List<string> WithoutRemovedOptions(IEnumerable<string> loadout, string replacement)
+        {
+            return loadout.Select(k => k != null && FuselageRemovals.Contains(k) ? replacement : k).ToList();
         }
     }
 
