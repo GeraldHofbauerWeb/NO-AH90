@@ -63,6 +63,14 @@ namespace NOAH90.Core
         // behind the turret or above it.
         public const float TraverseLimit = 90f;
         public const float RearExclusionAngle = 90f;
+        // It aims 10 degrees less far down than the VL-49's (Seb, 2026-12-07,
+        // 0.11.0): minElevation -45 there (game files, 0.34.6), -35 here.
+        // Turret.AimTurret clamps the aim at it; target choice only looks at
+        // the firing cones, so the AI gunner may still pick a target further
+        // below and holds at the limit until it comes into reach.
+        public const float VanillaMinElevation = -45f;
+        public const float DepressionReduction = 10f;
+        public static float MinElevation => VanillaMinElevation + DepressionReduction;
         // With the gear down it behaves as the VL-49's: no safety, no stowing
         // (0.4.0 tried both; Seb, 2026-12-07: back to vanilla).
 

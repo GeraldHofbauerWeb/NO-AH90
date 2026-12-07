@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 
 namespace NOAH90.Game
 {
-    // The AH-90's 24-round AGM-48 launcher and the "Mission Bay" that carries
+    // The AH-90's 24-round AGM-48 launcher and the "Weapon Bay" that carries
     // it (Seb, 2026-12-07). Everything is made from what the game already has:
     // the UH-90's 12-round launcher (drum, hatch, missiles) and the UH-90's
     // launcher panel, copied, moved and mirrored. The UH-90's own launcher and
@@ -135,8 +135,11 @@ namespace NOAH90.Game
             if (set.hardpoints == null || set.hardpoints.Count != 1)
                 throw new InvalidOperationException($"\"{set.name}\" has {set.hardpoints?.Count} hardpoints, expected 1 (game update?)");
 
+            // Only empty and the launcher (Seb, 0.11.0); the UH-90's cargo
+            // options go.
+            string removed = string.Join(", ", set.weaponOptions.Where(m => m != null).Select(m => m.jsonKey));
             set.name = RotaryLauncher.MissionBayName;
-            set.weaponOptions = set.weaponOptions.Append(launcher).ToList();
+            set.weaponOptions = new List<WeaponMount> { null, launcher };
 
             Renderer leftPanel = Find(prefab, RotaryLauncher.LeftPanel);
             Renderer rightPanel = RightPanel(prefab, leftPanel);
@@ -150,6 +153,19 @@ namespace NOAH90.Game
                 standard.loadout.weapons = RotaryLauncher.WithLongLauncher(before, isSource, launcher, mission, front, rear);
                 if (!before.SequenceEqual(standard.loadout.weapons)) changed.Add(standard.Name);
             }
+            // The supply loadouts carried pallets in this bay; they are off,
+            // and nothing the bay no longer offers stays in any AI loadout.
+            var disabled = new List<string>();
+            foreach (StandardLoadout standard in (p.StandardLoadouts ?? new StandardLoadout[0]).Where(s => s?.loadout?.weapons != null))
+            {
+                List<WeaponMount> weapons = standard.loadout.weapons;
+                if (mission < weapons.Count && weapons[mission] != null && !set.weaponOptions.Contains(weapons[mission])) weapons[mission] = null;
+                if (RotaryLauncher.DisabledAiLoadouts.Contains(standard.Name))
+                {
+                    standard.disabled = true;
+                    disabled.Add(standard.Name);
+                }
+            }
             // loadouts[1] is the hangar default; loadouts[0] stays empty.
             if (p.loadouts != null && p.loadouts.Count > 1 && p.loadouts[1].weapons != null)
             {
@@ -159,12 +175,18 @@ namespace NOAH90.Game
                 if (rear < weapons.Count) weapons[rear] = null;
             }
 
-            Plugin.Log.LogInfo($"AH-90 mission bay: set {mission} \"{set.name}\" (was \"{RotaryLauncher.CargoBaySet}\", excludes " +
-                $"[{string.Join(", ", set.precludingHardpointSets)}]) offers {set.weaponOptions.Count} entries; " +
+            Plugin.Log.LogInfo($"AH-90 weapon bay: set {mission} \"{set.name}\" (was \"{RotaryLauncher.CargoBaySet}\", excludes " +
+                $"[{string.Join(", ", set.precludingHardpointSets)}]) offers {Keys(set.weaponOptions)} (removed: {removed}); " +
                 $"left panel {Inspector.PathOf(prefab, leftPanel.transform)}, right panel {Inspector.PathOf(prefab, rightPanel.transform)} at {prefab.transform.InverseTransformPoint(rightPanel.transform.position).ToString("F3")} " +
                 $"scale {rightPanel.transform.localScale.ToString("F1")}; AI loadouts with the 24-round launcher: " +
-                $"{(changed.Count > 0 ? string.Join(", ", changed) : "none")}");
+                $"{(changed.Count > 0 ? string.Join(", ", changed) : "none")}; AI loadouts disabled: " +
+                $"{(disabled.Count > 0 ? string.Join(", ", disabled) : "none")}; AI loadouts now: " +
+                string.Join(" | ", (p.StandardLoadouts ?? new StandardLoadout[0]).Where(s => s?.loadout?.weapons != null)
+                    .Select(s => $"{s.Name}{(s.disabled ? " (off)" : "")}: {Keys(s.loadout.weapons)}")));
         }
+
+        private static string Keys(IEnumerable<WeaponMount> mounts) =>
+            string.Join(", ", mounts.Select(m => m == null ? "-" : m.jsonKey));
 
         // A copy of the drum without missiles, hatch or collider, scaled by
         // `scale` around `axis` (drum space) and moved `shift` metres along it.

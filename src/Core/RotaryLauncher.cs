@@ -11,7 +11,8 @@ namespace NOAH90.Core
 
     // The AH-90's 24-round AGM-48 rotary launcher (Seb, 2026-12-07): the
     // UH-90's 12-round launcher made twice as long, with a second chute and
-    // hatch on the right, in the large cargo bay renamed "Mission Bay".
+    // hatch on the right, in the large cargo bay renamed "Weapon Bay" (0.10.0:
+    // "Mission Bay").
     //
     // The UH-90's launcher (game files, 0.34.6) is one static drum mesh, 1.78 m
     // long, with a chute box along its upper left; 12 MountedMissiles stacked
@@ -40,7 +41,13 @@ namespace NOAH90.Core
         // The UH-90's sets. The large one excludes the front and the rear bay
         // and the other way round; no game code refers to set names.
         public const string CargoBaySet = "Cargo Bay";
-        public const string MissionBayName = "Mission Bay";
+        // "Mission Bay" in 0.10.x, with the cargo options kept; since 0.11.0
+        // (Seb) the "Weapon Bay" with only empty and the 24-round launcher.
+        public const string MissionBayName = "Weapon Bay";
+        // The UH-90's AI loadouts that carry pallets in the large bay. With the
+        // pallets gone from it they are switched off (Seb, 0.11.0);
+        // AircraftParameters.GetRandomStandardLoadout skips disabled ones.
+        public static readonly string[] DisabledAiLoadouts = { "Vehicle Rearming", "Naval Rearming" };
         public const string FrontBaySet = "Cargo Bay (Front)";
         public const string RearBaySet = "Cargo Bay (Rear)";
 
@@ -104,8 +111,8 @@ namespace NOAH90.Core
         }
 
         // A loadout (one mount key per set) after the AI swap: where the front
-        // bay has the UH-90's launcher, the Mission Bay gets the AH-90's and
-        // both small bays are emptied, since the Mission Bay excludes them.
+        // bay has the UH-90's launcher, the Weapon Bay gets the AH-90's and
+        // both small bays are emptied, since the Weapon Bay excludes them.
         public static List<T> WithLongLauncher<T>(IReadOnlyList<T> loadout, System.Func<T, bool> isSource, T longLauncher,
             int missionBay, int frontBay, int rearBay)
         {

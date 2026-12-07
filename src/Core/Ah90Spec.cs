@@ -21,7 +21,8 @@ namespace NOAH90.Core
 
         public const int Rank = 3;
         public const float PriceMillions = 40f;
-        public const int Flares = 128;
+        // 72 since 0.11.0 (Seb, 2026-12-07); 128 before. The Ibis has 64.
+        public const int Flares = 72;
         // Capacitor as the HUD shows it, the same as the Chicane's: 300 kJ
         // plus the 100 kJ its "Radar ECM" adds at spawn (RadarJammer.capacitance).
         // The Ibis has 250 kJ and no ECM.

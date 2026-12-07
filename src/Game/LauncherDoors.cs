@@ -7,8 +7,8 @@ namespace NOAH90.Game
     // On the AH-90's 24-round launcher: while it is fitted, both sliding doors
     // are swapped for the launcher panels with the hatch slot.
     //
-    // The game's own route (a pylon option on the Mission Bay's hardpoint)
-    // cannot do it: the empty front bay comes after the Mission Bay when a
+    // The game's own route (a pylon option on the Weapon Bay's hardpoint)
+    // cannot do it: the empty front bay comes after the Weapon Bay when a
     // loadout is applied, and its Hardpoint.ShowPylon(false) hides the left
     // panel again and switches its plug, the left door, back on (0.10.0). The
     // right door belongs to no hardpoint at all. So this acts after the game

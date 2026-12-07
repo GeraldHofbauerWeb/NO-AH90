@@ -31,7 +31,8 @@ namespace NOAH90.Tests
         {
             Assert.Equal(3, Ah90Spec.Rank);
             Assert.Equal(40f, Ah90Spec.PriceMillions);
-            Assert.Equal(128, Ah90Spec.Flares);
+            // 72 since 0.11.0 (Seb, 2026-12-07).
+            Assert.Equal(72, Ah90Spec.Flares);
             Assert.Equal(4, Ah90Spec.LaserTargets);
             // The Chicane's: 300 kJ capacitor + 100 kJ from its Radar ECM (game files, 0.34.6).
             Assert.Equal(300f + 100f, Ah90Spec.CapacitorKJ);
@@ -52,7 +53,7 @@ namespace NOAH90.Tests
         {
             Assert.Equal(new[]
             {
-                "AGM1_quad", "AGM_heavyx2", "Rocket2_4Podx3", "RocketPod1_triple", "AShM1_single",
+                "AGM_heavyx2", "Rocket2_4Podx3", "RocketPod1_triple", "AShM1_single",
                 "AShM2_double", "IRMS1_triple", "AAM3_double",
             }, WeaponTable.FuselageAdditions);
         }
@@ -89,15 +90,17 @@ namespace NOAH90.Tests
             List<string> options = WeaponTable.FuselageOptions(IbisFuselage);
             Assert.DoesNotContain("ECMPod1", options);
             Assert.Equal(IbisFuselage.Where(k => k != "ECMPod1").Concat(WeaponTable.FuselageAdditions), options);
-            // With the game's "empty" entry the menu shows 16.
-            Assert.Equal(15, options.Count);
+            // With the game's "empty" entry the menu shows 15.
+            Assert.Equal(14, options.Count);
+            // AGM-48 x4 is off the pylons since 0.11.0 (Seb, 2026-12-07).
+            Assert.DoesNotContain("AGM1_quad", options);
         }
 
         [Fact]
         public void AnAdditionTheGameAlreadyOffersIsNotListedTwice()
         {
-            List<string> options = WeaponTable.FuselageOptions(new[] { "AGM1_quad", "ECMPod1" });
-            Assert.Equal(1, options.Count(k => k == "AGM1_quad"));
+            List<string> options = WeaponTable.FuselageOptions(new[] { "RocketPod1_triple", "ECMPod1" });
+            Assert.Equal(1, options.Count(k => k == "RocketPod1_triple"));
         }
 
         // Seb, 2026-12-07: IRM-S1 x3 on the left pylon, AGR-18 Lynchpin x21
@@ -110,7 +113,9 @@ namespace NOAH90.Tests
             foreach (string key in WeaponTable.FuselageDefaults) Assert.Contains(key, WeaponTable.FuselageOptions(IbisFuselage));
             Assert.Contains(WeaponTable.EcmPodReplacement, WeaponTable.FuselageOptions(IbisFuselage));
             // The Ibis's "Gunship" AI loadout, after removing door guns and hook.
-            Assert.Equal(new[] { "Gunpod_25mm_flex", "AGM1_quad", null, "AGM1_rotaryLauncher_UtilityHelo1", null },
+            // Since 0.11.0 the AI carries AGR-18 Lynchpin x21 there (Seb).
+            Assert.Equal("RocketPod1_triple", WeaponTable.EcmPodReplacement);
+            Assert.Equal(new[] { "Gunpod_25mm_flex", "RocketPod1_triple", null, "AGM1_rotaryLauncher_UtilityHelo1", null },
                 WeaponTable.WithoutRemovedOptions(
                     new[] { "Gunpod_25mm_flex", "ECMPod1", null, "AGM1_rotaryLauncher_UtilityHelo1", null },
                     WeaponTable.EcmPodReplacement));
@@ -230,6 +235,14 @@ namespace NOAH90.Tests
             Assert.InRange(ChinTurret.TraverseLimit, 1f, 90f);
             Assert.True(ChinTurret.RearExclusionAngle >= 90f);
             Assert.True(ChinTurret.TraverseLimit + ChinTurret.RearExclusionAngle <= 180f);
+        }
+
+        // Seb, 2026-12-07 (0.11.0): 10 degrees less far down than the VL-49's -45.
+        [Fact]
+        public void AimsTenDegreesLessFarDown()
+        {
+            Assert.Equal(-45f, ChinTurret.VanillaMinElevation);
+            Assert.Equal(-35f, ChinTurret.MinElevation);
         }
 
         [Fact]
@@ -357,7 +370,9 @@ namespace NOAH90.Tests
         public void TheLargeCargoBayIsTheMissionBay()
         {
             Assert.Equal("Cargo Bay", RotaryLauncher.CargoBaySet);
-            Assert.Equal("Mission Bay", RotaryLauncher.MissionBayName);
+            // "Mission Bay" in 0.10.x; "Weapon Bay" with only empty and the
+            // launcher since 0.11.0 (Seb).
+            Assert.Equal("Weapon Bay", RotaryLauncher.MissionBayName);
             Assert.Equal("Cargo Bay (Front)", RotaryLauncher.FrontBaySet);
             Assert.Equal("Cargo Bay (Rear)", RotaryLauncher.RearBaySet);
         }
@@ -395,26 +410,35 @@ namespace NOAH90.Tests
         [Fact]
         public void TheAiGunshipGetsTheLongLauncher()
         {
-            var gunship = new List<string> { "Gunpod_25mm_flex", "AGM1_quad", null, RotaryLauncher.SourceKey, null };
-            Assert.Equal(new[] { "Gunpod_25mm_flex", "AGM1_quad", RotaryLauncher.Key, null, null },
+            var gunship = new List<string> { "Gunpod_25mm_flex", "RocketPod1_triple", null, RotaryLauncher.SourceKey, null };
+            Assert.Equal(new[] { "Gunpod_25mm_flex", "RocketPod1_triple", RotaryLauncher.Key, null, null },
                 RotaryLauncher.WithLongLauncher(gunship, k => k == RotaryLauncher.SourceKey, RotaryLauncher.Key, Mission, Front, Rear));
         }
 
-        // The Mission Bay excludes both small bays, so they are emptied too.
+        // The Weapon Bay excludes both small bays, so they are emptied too.
         [Fact]
         public void TheRearBayIsEmptiedWithIt()
         {
-            var loadout = new List<string> { "IRMS1_double", "AGM1_quad", null, RotaryLauncher.SourceKey, "UGV1_grenadex1" };
-            Assert.Equal(new[] { "IRMS1_double", "AGM1_quad", RotaryLauncher.Key, null, null },
+            var loadout = new List<string> { "IRMS1_double", "RocketPod1_triple", null, RotaryLauncher.SourceKey, "UGV1_grenadex1" };
+            Assert.Equal(new[] { "IRMS1_double", "RocketPod1_triple", RotaryLauncher.Key, null, null },
                 RotaryLauncher.WithLongLauncher(loadout, k => k == RotaryLauncher.SourceKey, RotaryLauncher.Key, Mission, Front, Rear));
         }
 
         [Fact]
         public void OtherAiLoadoutsStay()
         {
-            var rearming = new List<string> { "IRMS1_double", "AGM1_quad", "MunitionsPallet1x1", null, null };
+            var rearming = new List<string> { "IRMS1_double", "RocketPod1_triple", "MunitionsPallet1x1", null, null };
             Assert.Equal(rearming,
                 RotaryLauncher.WithLongLauncher(rearming, k => k == RotaryLauncher.SourceKey, RotaryLauncher.Key, Mission, Front, Rear));
+        }
+
+        // The UH-90's AI loadouts with pallets in the large bay (game files,
+        // 0.34.6); off since 0.11.0 (Seb), the bay no longer carries pallets.
+        [Fact]
+        public void TheSupplyRunsAreOff()
+        {
+            Assert.Equal(new[] { "Vehicle Rearming", "Naval Rearming" }, RotaryLauncher.DisabledAiLoadouts);
+            Assert.DoesNotContain("Gunship", RotaryLauncher.DisabledAiLoadouts);
         }
 
         [Fact]
@@ -447,7 +471,7 @@ namespace NOAH90.Tests
         [Fact]
         public void TheIbisSingleEjectorGetsAll()
         {
-            Assert.Equal(new[] { 128 }, FlareSplit.Split(Ah90Spec.Flares, new[] { 64 }));
+            Assert.Equal(new[] { 72 }, FlareSplit.Split(Ah90Spec.Flares, new[] { 64 }));
         }
 
         [Fact]

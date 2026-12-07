@@ -22,7 +22,7 @@ the shared code is copied on purpose (Gerry, 2026-12-06), a shared library can c
 | Path | What it is |
 |---|---|
 | `src/Core/` | No game or Unity dependency, so it is unit-tested: `Ah90Spec` (all AH-90 values, Seb's spec), `WeaponTable` (removed set, fuselage additions, `SetIndex` for renumbering), `ChinTurret`, `RotaryLauncher`, `FlareSplit`, `VersionTag` |
-| `src/Game/` | Game-dependent code: `Registry` (the hooks), `Builder` (the clone), `RotaryLauncherBuilder` (Mission Bay launcher), `LauncherDoors`, `VanillaCheck`, `Inspector` (debug dump), `VersionTagPatch`, `Reflect` |
+| `src/Game/` | Game-dependent code: `Registry` (the hooks), `Builder` (the clone), `RotaryLauncherBuilder` (Weapon Bay launcher), `LauncherDoors`, `VanillaCheck`, `Inspector` (debug dump), `VersionTagPatch`, `Reflect` |
 | `src/Plugin.cs` | Entry point. Applies the patches and logs the hooked methods at start ("Hooks: …") |
 | `tests/` | xUnit tests for `src/Core`, plus the source guard `PluginHasNoProcessFilter` |
 | `scripts/` | Build, packaging and local install (see below) |
@@ -40,8 +40,8 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   loadout to a set. A change to the set list changes the network loadout layout: always bump the version with it.
 - **Fuselage pylons:** `WeaponTable.FuselageOptions` takes the Ibis's options, drops `FuselageRemovals` (the ECM pod,
   0.2.0) and appends `FuselageAdditions`. The default loadout has `FuselageDefaults` on the fuselage pylons (0.10.0:
-  IRM-S1 x3 left, AGR-18 Lynchpin x21 right; before that AGM-48 x4 on both); AI loadouts get `EcmPodReplacement` where
-  the Ibis's carry the ECM pod. Keys are jsonKeys, not asset names
+  IRM-S1 x3 left, AGR-18 Lynchpin x21 right; before that AGM-48 x4 on both); AI loadouts get `EcmPodReplacement`
+  (0.11.0: Lynchpin x21) where the Ibis's carry the ECM pod. AGM-48 x4 (`AGM1_quad`) left the additions in 0.11.0. Keys are jsonKeys, not asset names
   (`AGM_heavy_double` is `AGM_heavyx2`); check new ones against the game log or the NO-Companion export.
 - **Chin turret (0.3.0 to 0.9.1, named like the Chicane's):** a new set "Chin Turret", inserted first in the menu
   (other sets and their exclusions move up by one), with one `Hardpoint` built in code on a new empty GameObject under
@@ -55,15 +55,17 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   `HardpointIndex = -1` (only the HUD pylon display uses it). The option `AH90_12.7mmRotaryTurret` is a copy of the
   VL-49's `12.7mmRotaryTurret` with its own prefab copy in storage: name "12.7mm Rotary Machine Gun", 2000 rounds
   (Gun.magazineCapacity; the mount's mass is what the gun really adds, 90 + 2000 x 0.12 kg), RCS 0.05,
-  `traverseRange` 90 plus an exclusion `FiringCone` around straight back (target choice skips it, aim stops at it).
+  `traverseRange` 90 plus an exclusion `FiringCone` around straight back (target choice skips it, aim stops at it),
+  `minElevation` -35 (VL-49 -45; 0.11.0).
   `Hardpoint.SpawnMount` hooks the turret into the helicopter's weapons and its EOTS, so the AI gunner works as on the
   VL-49. With the gear down it behaves like the VL-49's: 0.4.0/0.5.0 had `GearSafety` (worked: no shots) and a
   component calling `Turret.SetStowed` from `Aircraft.onSetGear`, which stowed once but did not hold (the turret went
   back to its target and took manual input; the decompiled code shows no reason), so Seb chose vanilla in 0.6.0.
 
-- **Mission Bay and the 24-round launcher (0.10.0, `RotaryLauncher`, `RotaryLauncherBuilder`):** the Ibis's "Cargo Bay"
-  (the large one, excludes front and rear) is renamed "Mission Bay" and offers `AH90_AGM1_rotaryLauncherx24` besides the
-  cargo. The mount is a copy of the UH-90's `AGM1_rotaryLauncher_UtilityHelo1` with its own prefab in storage. That
+- **Weapon Bay and the 24-round launcher (0.10.0, `RotaryLauncher`, `RotaryLauncherBuilder`):** the Ibis's "Cargo Bay"
+  (the large one, excludes front and rear) is renamed "Weapon Bay" ("Mission Bay" with the cargo kept in 0.10.x) and
+  since 0.11.0 offers only empty and `AH90_AGM1_rotaryLauncherx24`. The AI loadouts that carried pallets there
+  ("Vehicle Rearming", "Naval Rearming") get `StandardLoadout.disabled`, which `GetRandomStandardLoadout` skips. The mount is a copy of the UH-90's `AGM1_rotaryLauncher_UtilityHelo1` with its own prefab in storage. That
   launcher is one static drum mesh (1.78 m, chute box upper left), 12 `MountedMissile`s stacked 1 cm apart in the chute
   (they slide out left) and one `BayDoor` hatch; nothing turns. The copy moves it by the front bay's offset (0, -0.003,
   0.650), adds a second drum 1.78 m behind (4 % narrower so its chute ends inside the rear hull wall), a mirrored drum
@@ -73,7 +75,7 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   AGM-48 have 0, so they share the station and go first. The AH-90 gets `fuselage_R/AGMPanel_R` (mirrored
   `AGMPanel_L`, in `fuselage_R`'s damage/livery renderers). The `LauncherDoors` component on the launcher swaps both
   sliding doors for the panels while the launcher is fitted, on `WeaponManager.OnWeaponsLoaded` (and in `Start`).
-  Two traps from 0.10.0: a `pylonOptions` entry on the Mission Bay hardpoint never shows, because the game applies sets
+  Two traps from 0.10.0: a `pylonOptions` entry on the Weapon Bay hardpoint never shows, because the game applies sets
   in order and the empty front bay after it calls `ShowPylon(false)`, which hides `AGMPanel_L` and switches its plug
   `slidingDoor_L` back on (both bays own the same renderers; the Ibis works only because its front bay comes last).
   And parts must be found through `Aircraft.partLookup`, not the hierarchy: `SetComplexPhysics` (hangar preview, the

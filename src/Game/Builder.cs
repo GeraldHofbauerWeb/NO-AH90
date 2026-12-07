@@ -90,7 +90,7 @@ namespace NOAH90.Game
                 Step("laser designator", () => Laser(prefab));
                 Step("weapons", () => Weapons(prefab, def));
                 // Between the two: set positions as the weapons step left them.
-                if (launcher != null) Step("mission bay", () => RotaryLauncherBuilder.MissionBay(prefab, def, launcher));
+                if (launcher != null) Step("weapon bay", () => RotaryLauncherBuilder.MissionBay(prefab, def, launcher));
                 // After the weapons step: the set goes after the remaining ones.
                 if (turret != null) Step("chin turret", () => AddChinTurret(prefab, def, turret));
 
@@ -136,6 +136,12 @@ namespace NOAH90.Game
             prefab.name = ChinTurret.Key;
             Turret turret = prefab.GetComponentInChildren<Turret>(true);
             Reflect.Set(turret, "traverseRange", ChinTurret.TraverseLimit);
+            // 10 degrees less far down than the VL-49's (0.11.0).
+            float vanillaMin = Reflect.Get<float>(turret, "minElevation");
+            if (Mathf.Abs(vanillaMin - ChinTurret.VanillaMinElevation) > 0.01f)
+                Plugin.Log.LogWarning($"AH-90 chin turret: the VL-49's turret aims down to {Reflect.Format(vanillaMin)} deg, " +
+                    $"0.34.6 had {Reflect.Format(ChinTurret.VanillaMinElevation)} (game update?)");
+            Reflect.Set(turret, "minElevation", vanillaMin + ChinTurret.DepressionReduction);
             // A closed cone around straight back: Turret.AssessTargetPriority
             // skips targets in it and the aim is held at its edge. On the fixed
             // root, next to the game's own cone, not on the turning part.
@@ -172,7 +178,7 @@ namespace NOAH90.Game
                 $"ammo={mount.ammo} (VL-49: {source.ammo}), {Reflect.Describe(gun, "magazineCapacity", "magazines")}, mass={Reflect.Format(mount.mass)} " +
                 $"emptyMass={Reflect.Format(mount.emptyMass)} RCS={Reflect.Format(mount.RCS)} (VL-49: {Reflect.Format(source.RCS)}) " +
                 $"drag={Reflect.Format(mount.drag)} emptyDrag={Reflect.Format(mount.emptyDrag)} gearSafety={mount.GearSafety} (VL-49: {source.GearSafety}), " +
-                Reflect.Describe(turret, "traverseRange", "minElevation", "maxElevation") + $", firing cones {cones.Length} + rear exclusion " +
+                Reflect.Describe(turret, "traverseRange", "minElevation", "maxElevation") + $" (VL-49: minElevation={Reflect.Format(vanillaMin)}), firing cones {cones.Length} + rear exclusion " +
                 $"{Reflect.Format(ChinTurret.RearExclusionAngle)} deg");
             return mount;
         }
