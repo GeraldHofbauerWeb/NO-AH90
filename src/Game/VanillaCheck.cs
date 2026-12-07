@@ -24,7 +24,7 @@ namespace NOAH90.Game
             {
                 var sb = new StringBuilder();
                 foreach (string key in AircraftKeys) Aircraft(sb, key);
-                foreach (string key in WeaponTable.FuselageAdditions.Append(ChinTurret.SourceKey).Append(RotaryLauncher.SourceKey)) Mount(sb, key);
+                foreach (string key in WeaponTable.FuselageAdditions.Append(ChinTurret.SourceKey).Append(ChinTurret.MenuPictureFrom).Append(RotaryLauncher.SourceKey)) Mount(sb, key);
                 return sb.ToString();
             }
             catch (Exception e)
@@ -124,7 +124,8 @@ namespace NOAH90.Game
             }
             sb.AppendLine($"{key}: {m.name} \"{m.mountName}\" ammo={m.ammo} mass={F(m.mass)} emptyMass={F(m.emptyMass)} " +
                 $"RCS={F(m.RCS)} emptyRCS={F(m.emptyRCS)} drag={F(m.drag)} emptyDrag={F(m.emptyDrag)} " +
-                $"info={(m.info != null ? m.info.weaponName : "none")} prefab={(m.prefab != null ? m.prefab.name : "none")} " +
+                $"info={(m.info != null ? m.info.weaponName : "none")} icon={(m.info != null && m.info.weaponIcon != null ? m.info.weaponIcon.name : "none")} " +
+                $"prefab={(m.prefab != null ? m.prefab.name : "none")} " +
                 $"gearSafety={m.GearSafety} groundSafety={m.GroundSafety}");
             // The UH-90's launcher, copied and mirrored for the AH-90's.
             MountedMissile[] missiles = m.prefab != null ? m.prefab.GetComponentsInChildren<MountedMissile>(true) : new MountedMissile[0];

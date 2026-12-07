@@ -174,13 +174,35 @@ namespace NOAH90.Game
             // round (Hardpoint.SpawnMount, Gun.AttachToHardpoint). The VL-49's
             // mount lists 300 kg, but puts 90 + 1000 x 0.12 = 210 kg on.
             mount.mass = mount.emptyMass + mount.info.massPerRound * ChinTurret.Rounds;
-            Plugin.Log.LogInfo($"AH-90 chin turret mount {mount.jsonKey} \"{mount.mountName}\" (VL-49: \"{source.mountName}\"): " +
+            string picture = MenuPicture(mount, source);
+            Plugin.Log.LogInfo($"AH-90 chin turret mount {mount.jsonKey} \"{mount.mountName}\" (VL-49: \"{source.mountName}\"): {picture}, " +
                 $"ammo={mount.ammo} (VL-49: {source.ammo}), {Reflect.Describe(gun, "magazineCapacity", "magazines")}, mass={Reflect.Format(mount.mass)} " +
                 $"emptyMass={Reflect.Format(mount.emptyMass)} RCS={Reflect.Format(mount.RCS)} (VL-49: {Reflect.Format(source.RCS)}) " +
                 $"drag={Reflect.Format(mount.drag)} emptyDrag={Reflect.Format(mount.emptyDrag)} gearSafety={mount.GearSafety} (VL-49: {source.GearSafety}), " +
                 Reflect.Describe(turret, "traverseRange", "minElevation", "maxElevation") + $" (VL-49: minElevation={Reflect.Format(vanillaMin)}), firing cones {cones.Length} + rear exclusion " +
                 $"{Reflect.Format(ChinTurret.RearExclusionAngle)} deg");
             return mount;
+        }
+
+        // The loadout menu shows the picture of the mount's WeaponInfo
+        // (LoadoutSelector.ShowMountInfo). The mount gets its own copy with the
+        // Chicane chin gun's picture. The gun keeps the VL-49's WeaponInfo: it
+        // takes the mount's only when the mount has GunAmmo
+        // (Gun.AttachToHardpoint), which this one has not, so weapon station,
+        // damage and the HUD in flight stay as they were.
+        private static string MenuPicture(WeaponMount mount, WeaponMount source)
+        {
+            if (source.GunAmmo)
+                return $"menu picture unchanged ({ChinTurret.SourceKey} loads its gun from the mount, game update?)";
+            if (!Encyclopedia.WeaponLookup.TryGetValue(ChinTurret.MenuPictureFrom, out WeaponMount from) || from == null
+                || from.info == null || from.info.weaponIcon == null)
+                return $"menu picture unchanged ({ChinTurret.MenuPictureFrom} not found)";
+            WeaponInfo shown = Object.Instantiate(source.info);
+            shown.name = ChinTurret.Key + "_MenuInfo";
+            shown.weaponIcon = from.info.weaponIcon;
+            mount.info = shown;
+            return $"menu picture {shown.weaponIcon.name} from {from.jsonKey} \"{from.mountName}\" " +
+                $"(VL-49: {(source.info.weaponIcon != null ? source.info.weaponIcon.name : "none")})";
         }
 
         // The 24-round launcher. A failure leaves it out and logs why; the

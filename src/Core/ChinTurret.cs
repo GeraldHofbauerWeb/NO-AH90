@@ -50,6 +50,11 @@ namespace NOAH90.Core
         // instead of the game's "(1000 rounds)" (Seb, 2026-12-07).
         public const int Rounds = 2000;
         public const string MountName = "12.7mm Rotary Machine Gun";
+        // The loadout menu shows the picture of the Chicane's chin gun ("30mm
+        // HE x750", weaponIcon_gatlingGun) instead of the VL-49's 12.7 mm one
+        // (Seb, 2026-12-07, 0.11.1). Only the picture: the gun keeps the
+        // VL-49's weapon data, and the HUD in flight keeps its picture.
+        public const string MenuPictureFrom = "turret_30mmHE_750";
         // WeaponInfo.massPerRound of the 12.7 mm rotary gun and the mount's
         // empty mass (game files, 0.34.6).
         public const float MassPerRound = 0.12f;
