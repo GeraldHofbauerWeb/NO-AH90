@@ -56,9 +56,10 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   VL-49's `12.7mmRotaryTurret` with its own prefab copy in storage: name "12.7mm Rotary Machine Gun", 2000 rounds
   (Gun.magazineCapacity; the mount's mass is what the gun really adds, 90 + 2000 x 0.12 kg), RCS 0.05,
   `traverseRange` 90 plus an exclusion `FiringCone` around straight back (target choice skips it, aim stops at it),
-  `minElevation` -35 (VL-49 -45; 0.11.0). The mount has its own `WeaponInfo` copy with the Chicane chin gun's
-  `weaponIcon` (0.11.1), which only the loadout menu reads (`LoadoutSelector.ShowMountInfo`); the gun keeps the
-  VL-49's `WeaponInfo` because the mount has no `GunAmmo` (`Gun.AttachToHardpoint`), so the HUD and stations are unchanged.
+  `minElevation` -35 (VL-49 -45; 0.11.0). Mount and gun share one copy of the VL-49's `WeaponInfo` with the
+  Chicane chin gun's `weaponIcon` (menu 0.11.1, HUD 0.11.2; the menu reads `mount.info`, the HUD the station's, which is
+  `gun.info`). Bullets carry `gun.info` and `Unit.RegisterHit` finds the station by `WeaponInfo`, so mount, gun and
+  station must share the same copy.
   `Hardpoint.SpawnMount` hooks the turret into the helicopter's weapons and its EOTS, so the AI gunner works as on the
   VL-49. With the gear down it behaves like the VL-49's: 0.4.0/0.5.0 had `GearSafety` (worked: no shots) and a
   component calling `Turret.SetStowed` from `Aircraft.onSetGear`, which stowed once but did not hold (the turret went

@@ -237,13 +237,14 @@ namespace NOAH90.Tests
             Assert.True(ChinTurret.TraverseLimit + ChinTurret.RearExclusionAngle <= 180f);
         }
 
-        // Seb, 2026-12-07 (0.11.1): the menu picture of the Chicane's chin gun
-        // ("30mm HE x750", game files 0.34.6), only the picture.
+        // Seb, 2026-12-07: the picture of the Chicane's chin gun ("30mm HE
+        // x750", game files 0.34.6) in the loadout menu (0.11.1) and the HUD
+        // (0.11.2), only the picture.
         [Fact]
-        public void TheMenuShowsTheChicaneChinGunPicture()
+        public void ShowsTheChicaneChinGunPicture()
         {
-            Assert.Equal("turret_30mmHE_750", ChinTurret.MenuPictureFrom);
-            Assert.NotEqual(ChinTurret.SourceKey, ChinTurret.MenuPictureFrom);
+            Assert.Equal("turret_30mmHE_750", ChinTurret.PictureFrom);
+            Assert.NotEqual(ChinTurret.SourceKey, ChinTurret.PictureFrom);
         }
 
         // Seb, 2026-12-07 (0.11.0): 10 degrees less far down than the VL-49's -45.

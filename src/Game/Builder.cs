@@ -174,7 +174,7 @@ namespace NOAH90.Game
             // round (Hardpoint.SpawnMount, Gun.AttachToHardpoint). The VL-49's
             // mount lists 300 kg, but puts 90 + 1000 x 0.12 = 210 kg on.
             mount.mass = mount.emptyMass + mount.info.massPerRound * ChinTurret.Rounds;
-            string picture = MenuPicture(mount, source);
+            string picture = Picture(mount, source, gun);
             Plugin.Log.LogInfo($"AH-90 chin turret mount {mount.jsonKey} \"{mount.mountName}\" (VL-49: \"{source.mountName}\"): {picture}, " +
                 $"ammo={mount.ammo} (VL-49: {source.ammo}), {Reflect.Describe(gun, "magazineCapacity", "magazines")}, mass={Reflect.Format(mount.mass)} " +
                 $"emptyMass={Reflect.Format(mount.emptyMass)} RCS={Reflect.Format(mount.RCS)} (VL-49: {Reflect.Format(source.RCS)}) " +
@@ -185,23 +185,25 @@ namespace NOAH90.Game
         }
 
         // The loadout menu shows the picture of the mount's WeaponInfo
-        // (LoadoutSelector.ShowMountInfo). The mount gets its own copy with the
-        // Chicane chin gun's picture. The gun keeps the VL-49's WeaponInfo: it
-        // takes the mount's only when the mount has GunAmmo
-        // (Gun.AttachToHardpoint), which this one has not, so weapon station,
-        // damage and the HUD in flight stay as they were.
-        private static string MenuPicture(WeaponMount mount, WeaponMount source)
+        // (LoadoutSelector.ShowMountInfo), the HUD in flight that of the weapon
+        // station, which is the gun's (WeaponStation.RegisterWeapon). Mount and
+        // gun share one copy of the VL-49's WeaponInfo with the Chicane chin
+        // gun's picture; every value is the VL-49's. The game matches bullets
+        // to stations by WeaponInfo (Unit.RegisterHit), and bullets take the
+        // gun's (BulletSim), so the copy stays consistent on every machine.
+        private static string Picture(WeaponMount mount, WeaponMount source, Gun gun)
         {
-            if (source.GunAmmo)
-                return $"menu picture unchanged ({ChinTurret.SourceKey} loads its gun from the mount, game update?)";
-            if (!Encyclopedia.WeaponLookup.TryGetValue(ChinTurret.MenuPictureFrom, out WeaponMount from) || from == null
+            if (!Encyclopedia.WeaponLookup.TryGetValue(ChinTurret.PictureFrom, out WeaponMount from) || from == null
                 || from.info == null || from.info.weaponIcon == null)
-                return $"menu picture unchanged ({ChinTurret.MenuPictureFrom} not found)";
+                return $"picture unchanged ({ChinTurret.PictureFrom} not found)";
+            if (gun.info != source.info)
+                return $"picture unchanged (the gun's WeaponInfo is not the mount's, game update?)";
             WeaponInfo shown = Object.Instantiate(source.info);
-            shown.name = ChinTurret.Key + "_MenuInfo";
+            shown.name = ChinTurret.Key + "_Info";
             shown.weaponIcon = from.info.weaponIcon;
             mount.info = shown;
-            return $"menu picture {shown.weaponIcon.name} from {from.jsonKey} \"{from.mountName}\" " +
+            gun.info = shown;
+            return $"menu and HUD picture {shown.weaponIcon.name} from {from.jsonKey} \"{from.mountName}\" " +
                 $"(VL-49: {(source.info.weaponIcon != null ? source.info.weaponIcon.name : "none")})";
         }
 
