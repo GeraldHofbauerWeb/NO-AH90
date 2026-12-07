@@ -16,8 +16,11 @@ namespace NOAH90.Core
 
         public const string FullName = "AH-90 Imp";
         public const string ShortName = "AH-90";
-        // Placeholder until Seb writes the encyclopedia text.
-        public const string Description = "Attack variant of the UH-90 Ibis.";
+        // The encyclopedia text, Seb's (2026-12-07, 0.11.4).
+        public const string Description =
+            "The AH-90 grew out of the increasing demands placed on the Ibis in combat missions, including naval operations. " +
+            "The Imp carries heavier ordnance and integrated ECM, and accepts new modules such as dual rotary AGM launchers, " +
+            "while keeping parts commonality with the legacy platform.";
 
         public const int Rank = 3;
         public const float PriceMillions = 40f;

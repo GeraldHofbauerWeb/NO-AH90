@@ -4,7 +4,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>NOAH90</AssemblyName>
     <RootNamespace>NOAH90</RootNamespace>
-    <Version>0.11.3</Version>
+    <Version>0.11.4</Version>
     <BepInExPluginGuid>xyz.geraldhofbauer.noah90</BepInExPluginGuid>
     <BepInExPluginName>NO-AH90</BepInExPluginName>
     <LangVersion>latest</LangVersion>

@@ -38,6 +38,15 @@ namespace NOAH90.Tests
             Assert.Equal(300f + 100f, Ah90Spec.CapacitorKJ);
         }
 
+        // Seb's encyclopedia text (2026-12-07), no longer the placeholder.
+        [Fact]
+        public void EncyclopediaText()
+        {
+            Assert.StartsWith("The AH-90 grew out of the increasing demands placed on the Ibis", Ah90Spec.Description);
+            Assert.EndsWith("while keeping parts commonality with the legacy platform.", Ah90Spec.Description);
+            Assert.DoesNotContain("  ", Ah90Spec.Description);
+        }
+
         // Seb, 2026-12-07 (0.11.3): 500 kg over the UH-90 for the built-in jammer.
         [Fact]
         public void FiveHundredKilosHeavierThanTheUh90()
