@@ -21,8 +21,8 @@ the shared code is copied on purpose (Gerry, 2026-12-06), a shared library can c
 
 | Path | What it is |
 |---|---|
-| `src/Core/` | No game or Unity dependency, so it is unit-tested: `Ah90Spec` (all AH-90 values, Seb's spec), `WeaponTable` (removed set, fuselage additions, `SetIndex` for renumbering), `FlareSplit`, `VersionTag` |
-| `src/Game/` | Game-dependent code: `Registry` (the hooks), `Builder` (the clone), `VanillaCheck`, `Inspector` (debug dump), `VersionTagPatch`, `Reflect` |
+| `src/Core/` | No game or Unity dependency, so it is unit-tested: `Ah90Spec` (all AH-90 values, Seb's spec), `WeaponTable` (removed set, fuselage additions, `SetIndex` for renumbering), `ChinTurret`, `RotaryLauncher`, `FlareSplit`, `VersionTag` |
+| `src/Game/` | Game-dependent code: `Registry` (the hooks), `Builder` (the clone), `RotaryLauncherBuilder` (Mission Bay launcher), `SideDoorSwap`, `VanillaCheck`, `Inspector` (debug dump), `VersionTagPatch`, `Reflect` |
 | `src/Plugin.cs` | Entry point. Applies the patches and logs the hooked methods at start ("Hooks: …") |
 | `tests/` | xUnit tests for `src/Core`, plus the source guard `PluginHasNoProcessFilter` |
 | `scripts/` | Build, packaging and local install (see below) |
@@ -39,8 +39,9 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   Their hardpoints get `Hardpoint.ShowPylon(false)` once, because the game only hides pylon models when it applies a
   loadout to a set. A change to the set list changes the network loadout layout: always bump the version with it.
 - **Fuselage pylons:** `WeaponTable.FuselageOptions` takes the Ibis's options, drops `FuselageRemovals` (the ECM pod,
-  0.2.0) and appends `FuselageAdditions`. The default loadout has `FuselageDefault` (AGM-48 x4) on both fuselage pylons;
-  AI loadouts get `EcmPodReplacement` where the Ibis's carry the ECM pod. Keys are jsonKeys, not asset names
+  0.2.0) and appends `FuselageAdditions`. The default loadout has `FuselageDefaults` on the fuselage pylons (0.10.0:
+  IRM-S1 x3 left, AGR-18 Lynchpin x21 right; before that AGM-48 x4 on both); AI loadouts get `EcmPodReplacement` where
+  the Ibis's carry the ECM pod. Keys are jsonKeys, not asset names
   (`AGM_heavy_double` is `AGM_heavyx2`); check new ones against the game log or the NO-Companion export.
 - **Chin turret (0.3.0 to 0.9.1, named like the Chicane's):** a new set "Chin Turret", inserted first in the menu
   (other sets and their exclusions move up by one), with one `Hardpoint` built in code on a new empty GameObject under
@@ -59,6 +60,22 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   VL-49. With the gear down it behaves like the VL-49's: 0.4.0/0.5.0 had `GearSafety` (worked: no shots) and a
   component calling `Turret.SetStowed` from `Aircraft.onSetGear`, which stowed once but did not hold (the turret went
   back to its target and took manual input; the decompiled code shows no reason), so Seb chose vanilla in 0.6.0.
+
+- **Mission Bay and the 24-round launcher (0.10.0, `RotaryLauncher`, `RotaryLauncherBuilder`):** the Ibis's "Cargo Bay"
+  (the large one, excludes front and rear) is renamed "Mission Bay" and offers `AH90_AGM1_rotaryLauncherx24` besides the
+  cargo. The mount is a copy of the UH-90's `AGM1_rotaryLauncher_UtilityHelo1` with its own prefab in storage. That
+  launcher is one static drum mesh (1.78 m, chute box upper left), 12 `MountedMissile`s stacked 1 cm apart in the chute
+  (they slide out left) and one `BayDoor` hatch; nothing turns. The copy moves it by the front bay's offset (0, -0.003,
+  0.650), adds a second drum 1.78 m behind (4 % narrower so its chute ends inside the rear hull wall), a mirrored drum
+  per section 0.5 % smaller around the drum axis (only its chute shows, on the right), a mirrored hatch and 12 mirrored
+  missiles sliding right. The meshes are not readable at runtime, so whole copies are the only way. Launch order comes
+  from `Weapon.priority` (`WeaponStation.SortWeapons`): right 100, 102, ..., left 101, 103, ...; the pylon racks'
+  AGM-48 have 0, so they share the station and go first. The left door is swapped by an extra `pylonOptions` entry on
+  the Mission Bay hardpoint (launcher shows `AGMPanel_L`, as on the Ibis's front bay). The right door belongs to no
+  hardpoint: the AH-90 gets `fuselage_R/AGMPanel_R` (mirrored panel, in `fuselage_R`'s damage/livery renderers), and the
+  `SideDoorSwap` component on the launcher hides `slidingDoor_R` and shows the panel while fitted. The mirrored hatch
+  is in the mount's `ColorableMount.skinnableRenderers`. Default loadout and the AI "Gunship" get the launcher, front
+  and rear bay empty. The UH-90's 12-round launcher stays in "Cargo Bay (Front)" (Seb).
 
 The plugin hooks exactly four methods: `Application.version` (getter), `Encyclopedia.AfterLoad`, `Hangar.Awake` and
 `FactionHQ.OnMissionLoad`. Every hook catches its own exceptions and reports them once through `Plugin.Fail`, so a

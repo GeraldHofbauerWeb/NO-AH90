@@ -53,6 +53,12 @@ namespace NOAH90.Game
                     result.Mounts.Add(turret);
                     result.RestrictedWith[turret.jsonKey] = new[] { ChinTurret.SourceKey };
                 }
+                WeaponMount launcher = LauncherMount(original.unitPrefab);
+                if (launcher != null)
+                {
+                    result.Mounts.Add(launcher);
+                    result.RestrictedWith[launcher.jsonKey] = new[] { RotaryLauncher.SourceKey };
+                }
 
                 GameObject prefab = Object.Instantiate(original.unitPrefab, storage.transform, false);
                 prefab.name = Ah90Spec.JsonKey;
@@ -83,6 +89,8 @@ namespace NOAH90.Game
                 Step("capacitor", () => Capacitor(prefab));
                 Step("laser designator", () => Laser(prefab));
                 Step("weapons", () => Weapons(prefab, def));
+                // Between the two: set positions as the weapons step left them.
+                if (launcher != null) Step("mission bay", () => RotaryLauncherBuilder.MissionBay(prefab, def, launcher));
                 // After the weapons step: the set goes after the remaining ones.
                 if (turret != null) Step("chin turret", () => AddChinTurret(prefab, def, turret));
 
@@ -167,6 +175,21 @@ namespace NOAH90.Game
                 Reflect.Describe(turret, "traverseRange", "minElevation", "maxElevation") + $", firing cones {cones.Length} + rear exclusion " +
                 $"{Reflect.Format(ChinTurret.RearExclusionAngle)} deg");
             return mount;
+        }
+
+        // The 24-round launcher. A failure leaves it out and logs why; the
+        // rest of the helicopter is still built.
+        private static WeaponMount LauncherMount(GameObject ibis)
+        {
+            try
+            {
+                return RotaryLauncherBuilder.Mount(storage.transform, ibis);
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"AH-90 rotary launcher: {e.Message} (no 24-round launcher)");
+                return null;
+            }
         }
 
         // A hardpoint set the Ibis does not have: one empty point under the
@@ -329,16 +352,18 @@ namespace NOAH90.Game
             // First, so every position below is final.
             foreach (string name in WeaponTable.RemovedSets) RemoveSet(manager, p, name);
 
-            var fuselage = new List<int>();
-            foreach (string name in WeaponTable.FuselageSets)
+            // Set position and its place in FuselageSets (and FuselageDefaults).
+            var fuselage = new List<(int Index, int Side)>();
+            for (int side = 0; side < WeaponTable.FuselageSets.Length; side++)
             {
+                string name = WeaponTable.FuselageSets[side];
                 int index = Array.FindIndex(manager.hardpointSets, h => h.name == name);
                 if (index < 0)
                 {
                     Plugin.Log.LogWarning($"AH-90 weapons: no set named \"{name}\", its options stay as on the UH-90");
                     continue;
                 }
-                fuselage.Add(index);
+                fuselage.Add((index, side));
                 HardpointSet set = manager.hardpointSets[index];
                 var vanilla = set.weaponOptions.Where(m => m != null).ToList();
                 var options = new List<WeaponMount>();
@@ -354,11 +379,14 @@ namespace NOAH90.Game
 
             // loadouts[1] is what the hangar preselects until the player picks
             // something for this helicopter (LoadoutSelector.LoadDefaults).
-            WeaponMount preset = Mount(WeaponTable.FuselageDefault);
-            if (preset != null && p.loadouts != null && p.loadouts.Count > 1)
+            if (p.loadouts != null && p.loadouts.Count > 1)
             {
                 List<WeaponMount> weapons = p.loadouts[1].weapons;
-                foreach (int i in fuselage.Where(i => i < weapons.Count)) weapons[i] = preset;
+                foreach ((int index, int side) in fuselage.Where(f => f.Index < weapons.Count))
+                {
+                    WeaponMount preset = Mount(WeaponTable.FuselageDefaults[side]);
+                    if (preset != null) weapons[index] = preset;
+                }
             }
             WeaponMount replacement = Mount(WeaponTable.EcmPodReplacement);
             foreach (Loadout loadout in (p.loadouts ?? new List<Loadout>()).Concat(
@@ -367,7 +395,7 @@ namespace NOAH90.Game
                 loadout.weapons = loadout.weapons
                     .Select(m => m != null && WeaponTable.FuselageRemovals.Contains(m.jsonKey) ? replacement : m).ToList();
             }
-            Plugin.Log.LogInfo($"AH-90 weapons: fuselage pylons offer {manager.hardpointSets[fuselage.FirstOrDefault()].weaponOptions.Count} entries; " +
+            Plugin.Log.LogInfo($"AH-90 weapons: fuselage pylons offer {manager.hardpointSets[fuselage.FirstOrDefault().Index].weaponOptions.Count} entries; " +
                 $"default loadout {Keys(p.loadouts != null && p.loadouts.Count > 1 ? p.loadouts[1].weapons : null)}");
         }
 

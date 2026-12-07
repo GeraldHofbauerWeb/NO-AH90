@@ -17,7 +17,8 @@ The first version uses the Ibis model as it is. Changes to the model and the pyl
 | **Slingload hook** | **none** | yes |
 | **Fuselage pylons** | **the Ibis options without the ECM pod, plus AGM1_quad, AGM_heavyx2, Rocket2_4Podx3, RocketPod1_triple, AShM1_single, AShM2_double, IRMS1_triple and AAM3_double** | |
 | **Chin turret** | **12.7mm rotary machine gun as on the VL-49 Tarantula, 2000 rounds, with an AI gunner. First in the loadout menu; it covers only the front half, so it cannot hit the helicopter** | none |
-| **Default loadout** | **AGM-48 x4 on both fuselage pylons, chin turret** | ECM pod and AT-145 x4 |
+| **Mission Bay** | **the large cargo bay, renamed. Besides the cargo it adds a 24-round AGM-48 rotary launcher: the UH-90's launcher at twice the length, across the front and rear bays, with a hatch on both sides instead of the side doors. Launches alternate right, left, right, starting on the right** | "Cargo Bay"; the 12-round launcher fits the front bay and uses only the left door |
+| **Default loadout** | **chin turret, IRM-S1 x3 on the left fuselage pylon, AGR-18 Lynchpin x21 on the right, 24-round launcher in the Mission Bay** | ECM pod, AT-145 x4, door guns, 12-round launcher, UGV, hook |
 
 Every hangar that offers the UH-90 also offers the AH-90. A mission that restricts the UH-90 restricts the AH-90 too.
 

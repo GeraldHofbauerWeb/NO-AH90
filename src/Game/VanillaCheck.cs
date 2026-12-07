@@ -10,8 +10,9 @@ namespace NOAH90.Game
 {
     // Shows at every start that building the AH-90 leaves the game's own
     // aircraft and weapons alone. Everything the AH-90 is copied from or reads
-    // values from (the UH-90, the Chicane and the added fuselage mounts) is
-    // written down before the build and compared after it.
+    // values from (the UH-90, the Chicane, the added fuselage mounts, the
+    // VL-49's turret and the UH-90's rotary launcher) is written down before
+    // the build and compared after it.
     internal static class VanillaCheck
     {
         private static readonly string[] AircraftKeys = { Ah90Spec.OriginalKey, Ah90Spec.EcmDonorKey };
@@ -23,7 +24,7 @@ namespace NOAH90.Game
             {
                 var sb = new StringBuilder();
                 foreach (string key in AircraftKeys) Aircraft(sb, key);
-                foreach (string key in WeaponTable.FuselageAdditions.Append(ChinTurret.SourceKey)) Mount(sb, key);
+                foreach (string key in WeaponTable.FuselageAdditions.Append(ChinTurret.SourceKey).Append(RotaryLauncher.SourceKey)) Mount(sb, key);
                 return sb.ToString();
             }
             catch (Exception e)
@@ -41,7 +42,7 @@ namespace NOAH90.Game
             string[] was = Lines(before), now = Lines(after);
             if (before == after)
             {
-                Plugin.Log.LogInfo($"Vanilla check passed: UH-90, SAH-46, the added weapon mounts and the VL-49 turret mount are unchanged " +
+                Plugin.Log.LogInfo($"Vanilla check passed: UH-90, SAH-46, the added weapon mounts, the VL-49 turret and the UH-90 rotary launcher are unchanged " +
                     $"after building the AH-90 ({was.Length} entries compared)");
                 return;
             }
@@ -125,6 +126,16 @@ namespace NOAH90.Game
                 $"RCS={F(m.RCS)} emptyRCS={F(m.emptyRCS)} drag={F(m.drag)} emptyDrag={F(m.emptyDrag)} " +
                 $"info={(m.info != null ? m.info.weaponName : "none")} prefab={(m.prefab != null ? m.prefab.name : "none")} " +
                 $"gearSafety={m.GearSafety} groundSafety={m.GroundSafety}");
+            // The UH-90's launcher, copied and mirrored for the AH-90's.
+            MountedMissile[] missiles = m.prefab != null ? m.prefab.GetComponentsInChildren<MountedMissile>(true) : new MountedMissile[0];
+            if (missiles.Length > 0)
+                sb.AppendLine($"{key} missiles: " + string.Join("; ", missiles.Select(x => $"{x.transform.localPosition.ToString("F3")} " +
+                    $"{Reflect.Describe(x, "railDirection", "railLength", "priority")} doors={Reflect.Get<BayDoor[]>(x, "bayDoors")?.Length}")));
+            BayDoor[] doors = m.prefab != null ? m.prefab.GetComponentsInChildren<BayDoor>(true) : new BayDoor[0];
+            if (doors.Length > 0)
+                sb.AppendLine($"{key} hatches: " + string.Join("; ", doors.Select(d => $"{d.name} {d.transform.localPosition.ToString("F3")} " +
+                    $"{Reflect.Describe(d, "hingeAngle")}")) + $", renderers {m.prefab.GetComponentsInChildren<Renderer>(true).Length}, " +
+                    $"children {m.prefab.GetComponentsInChildren<Transform>(true).Length}");
             Turret turret = m.prefab != null ? m.prefab.GetComponentInChildren<Turret>(true) : null;
             if (turret != null)
             {

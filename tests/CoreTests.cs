@@ -100,11 +100,14 @@ namespace NOAH90.Tests
             Assert.Equal(1, options.Count(k => k == "AGM1_quad"));
         }
 
+        // Seb, 2026-12-07: IRM-S1 x3 on the left pylon, AGR-18 Lynchpin x21
+        // (three pods, Seb's "Lynchpin x3") on the right.
         [Fact]
-        public void DefaultIsAgm48QuadAndTheEcmPodIsReplacedInLoadouts()
+        public void DefaultsPerSideAndTheEcmPodIsReplacedInLoadouts()
         {
-            Assert.Equal("AGM1_quad", WeaponTable.FuselageDefault);
-            Assert.Contains(WeaponTable.FuselageDefault, WeaponTable.FuselageOptions(IbisFuselage));
+            Assert.Equal(new[] { "IRMS1_triple", "RocketPod1_triple" }, WeaponTable.FuselageDefaults);
+            Assert.Equal(WeaponTable.FuselageSets.Length, WeaponTable.FuselageDefaults.Length);
+            foreach (string key in WeaponTable.FuselageDefaults) Assert.Contains(key, WeaponTable.FuselageOptions(IbisFuselage));
             Assert.Contains(WeaponTable.EcmPodReplacement, WeaponTable.FuselageOptions(IbisFuselage));
             // The Ibis's "Gunship" AI loadout, after removing door guns and hook.
             Assert.Equal(new[] { "Gunpod_25mm_flex", "AGM1_quad", null, "AGM1_rotaryLauncher_UtilityHelo1", null },
@@ -116,7 +119,7 @@ namespace NOAH90.Tests
         [Fact]
         public void NothingNuclear()
         {
-            foreach (string key in WeaponTable.FuselageAdditions.Append(WeaponTable.FuselageDefault))
+            foreach (string key in WeaponTable.FuselageAdditions.Concat(WeaponTable.FuselageDefaults).Append(RotaryLauncher.Key))
             {
                 foreach (string marker in new[] { "nuclear", "Nuke", "20kt", "Genie" })
                     Assert.DoesNotContain(marker, key, System.StringComparison.OrdinalIgnoreCase);
@@ -317,6 +320,120 @@ namespace NOAH90.Tests
             Assert.Equal(new byte[] { 4, 5 }, ChinTurret.ExclusionsAfterInsert(new byte[] { 3, 4 }, 0));
             Assert.Equal(new byte[] { 3 }, ChinTurret.ExclusionsAfterInsert(new byte[] { 2 }, 0));
             Assert.Empty(ChinTurret.ExclusionsAfterInsert(null, 0));
+        }
+    }
+
+    // Seb, 2026-12-07: the UH-90's 12-round AGM-48 launcher made twice as
+    // long, with a second chute and hatch on the right, in the "Mission Bay".
+    public class RotaryLauncherTests
+    {
+        // The AH-90's sets after the door guns and the hook are gone, before
+        // the chin turret goes in front: 0 Left Fuselage Pylon, 1 Right
+        // Fuselage Pylon, 2 Cargo Bay, 3 Cargo Bay (Front), 4 Cargo Bay (Rear).
+        private const int Mission = 2, Front = 3, Rear = 4;
+
+        [Fact]
+        public void TheAgreedMount()
+        {
+            Assert.Equal("AGM1_rotaryLauncher_UtilityHelo1", RotaryLauncher.SourceKey);
+            Assert.Equal("AH90_AGM1_rotaryLauncherx24", RotaryLauncher.Key);
+            Assert.StartsWith("AH90_", RotaryLauncher.Key);
+            Assert.Equal("AGM-48 x24", RotaryLauncher.MountName);
+            Assert.Equal(24, RotaryLauncher.Rounds);
+            Assert.Equal(2 * RotaryLauncher.SourceRounds, RotaryLauncher.Rounds);
+        }
+
+        // The UH-90's launcher: 150 kg empty, 750 kg with 12 AGM-48 (game
+        // files, 0.34.6). Two drums and 24 missiles.
+        [Fact]
+        public void TwiceTheMass()
+        {
+            Assert.Equal(750f, RotaryLauncher.SourceEmptyMass + RotaryLauncher.SourceRounds * RotaryLauncher.MissileMass);
+            Assert.Equal(300f, RotaryLauncher.EmptyMass);
+            Assert.Equal(1500f, RotaryLauncher.LoadedMass);
+        }
+
+        [Fact]
+        public void TheLargeCargoBayIsTheMissionBay()
+        {
+            Assert.Equal("Cargo Bay", RotaryLauncher.CargoBaySet);
+            Assert.Equal("Mission Bay", RotaryLauncher.MissionBayName);
+            Assert.Equal("Cargo Bay (Front)", RotaryLauncher.FrontBaySet);
+            Assert.Equal("Cargo Bay (Rear)", RotaryLauncher.RearBaySet);
+        }
+
+        [Fact]
+        public void RightFirstThenAlternating()
+        {
+            List<(LauncherSide Side, int N)> order = RotaryLauncher.LaunchOrder();
+            Assert.Equal(24, order.Count);
+            for (int i = 0; i < order.Count; i++)
+            {
+                Assert.Equal(i % 2 == 0 ? LauncherSide.Right : LauncherSide.Left, order[i].Side);
+                Assert.Equal(i / 2, order[i].N);
+            }
+        }
+
+        // The game sorts by priority, so every missile needs its own, and the
+        // pylon racks' AGM-48 (priority 0, game files 0.34.6) go before the bay.
+        [Fact]
+        public void PrioritiesAreDistinctAndAfterThePylons()
+        {
+            var all = Enumerable.Range(0, RotaryLauncher.PerSide)
+                .SelectMany(n => new[] { RotaryLauncher.Priority(LauncherSide.Right, n), RotaryLauncher.Priority(LauncherSide.Left, n) })
+                .ToList();
+            Assert.Equal(24, all.Distinct().Count());
+            Assert.True(all.Min() > 0);
+            // Weapon positions only break ties (WeaponStation.SortWeapons:
+            // squared distance x 0.001 minus priority), so neighbours must be
+            // a whole step apart.
+            Assert.Equal(1, RotaryLauncher.Priority(LauncherSide.Left, 0) - RotaryLauncher.Priority(LauncherSide.Right, 0));
+        }
+
+        // The Ibis's "Gunship" AI loadout, after door guns and hook are gone
+        // and the ECM pod is replaced.
+        [Fact]
+        public void TheAiGunshipGetsTheLongLauncher()
+        {
+            var gunship = new List<string> { "Gunpod_25mm_flex", "AGM1_quad", null, RotaryLauncher.SourceKey, null };
+            Assert.Equal(new[] { "Gunpod_25mm_flex", "AGM1_quad", RotaryLauncher.Key, null, null },
+                RotaryLauncher.WithLongLauncher(gunship, k => k == RotaryLauncher.SourceKey, RotaryLauncher.Key, Mission, Front, Rear));
+        }
+
+        // The Mission Bay excludes both small bays, so they are emptied too.
+        [Fact]
+        public void TheRearBayIsEmptiedWithIt()
+        {
+            var loadout = new List<string> { "IRMS1_double", "AGM1_quad", null, RotaryLauncher.SourceKey, "UGV1_grenadex1" };
+            Assert.Equal(new[] { "IRMS1_double", "AGM1_quad", RotaryLauncher.Key, null, null },
+                RotaryLauncher.WithLongLauncher(loadout, k => k == RotaryLauncher.SourceKey, RotaryLauncher.Key, Mission, Front, Rear));
+        }
+
+        [Fact]
+        public void OtherAiLoadoutsStay()
+        {
+            var rearming = new List<string> { "IRMS1_double", "AGM1_quad", "MunitionsPallet1x1", null, null };
+            Assert.Equal(rearming,
+                RotaryLauncher.WithLongLauncher(rearming, k => k == RotaryLauncher.SourceKey, RotaryLauncher.Key, Mission, Front, Rear));
+        }
+
+        [Fact]
+        public void SidePartsAreTheUh90s()
+        {
+            Assert.Equal("fuselage_L/AGMPanel_L", RotaryLauncher.LeftPanel);
+            Assert.Equal("fuselage_R/slidingDoor_R", RotaryLauncher.RightDoor);
+            Assert.Equal("fuselage_R/AGMPanel_R", RotaryLauncher.RightPanel);
+        }
+
+        // The mirrored drum hides inside the original; the rear drums' chutes
+        // (1.315 m from the centre) end inside the rear hull wall (outer skin
+        // about 1.30, inner face about 1.18 to 1.26; game files, 0.34.6).
+        [Fact]
+        public void CopiesStayInsideTheHull()
+        {
+            Assert.InRange(RotaryLauncher.MirrorShrink, 0.99f, 0.999f);
+            Assert.InRange(RotaryLauncher.MirrorShrinkLength, 0.99f, 0.999f);
+            Assert.InRange(1.315f * RotaryLauncher.RearNarrow, 1.18f, 1.29f);
         }
     }
 

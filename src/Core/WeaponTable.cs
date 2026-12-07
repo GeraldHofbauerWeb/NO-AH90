@@ -5,7 +5,8 @@ namespace NOAH90.Core
 {
     // The AH-90's weapon options (Seb, 2026-12-06). The hardpoint sets are the
     // Ibis's without the door guns and the slingload hook; the fuselage pylons
-    // offer more. All keys are jsonKeys, which can differ from the asset
+    // offer more, and the large cargo bay is the "Mission Bay" with the
+    // 24-round launcher (RotaryLauncher). All keys are jsonKeys, which can differ from the asset
     // names: Seb's "AGM_heavy_double" (the Chicane's double heavy AGM) is
     // AGM_heavyx2.
     public static class WeaponTable
@@ -27,10 +28,12 @@ namespace NOAH90.Core
             "AShM2_double", "IRMS1_triple", "AAM3_double",
         };
 
-        // What the hangar preselects on both fuselage pylons: AGM-48 x4 (Seb,
-        // 2026-12-06). The Ibis has the ECM pod on the left and AT-145 x4 on
-        // the right.
-        public const string FuselageDefault = "AGM1_quad";
+        // What the hangar preselects on the fuselage pylons, in the order of
+        // FuselageSets (Seb, 2026-12-07): IRM-S1 x3 on the left, AGR-18
+        // Lynchpin x21 (three pods) on the right. 0.2.0 to 0.9.1 had AGM-48 x4
+        // on both; the Ibis has the ECM pod on the left and AT-145 x4 on the
+        // right.
+        public static readonly string[] FuselageDefaults = { "IRMS1_triple", "RocketPod1_triple" };
 
         // What the AI loadouts carry where the Ibis's have the ECM pod.
         public const string EcmPodReplacement = "AGM1_quad";
