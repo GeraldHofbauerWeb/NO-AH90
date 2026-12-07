@@ -9,6 +9,7 @@ The first version uses the Ibis model as it is. Changes to the model and the pyl
 | | **AH-90 Imp** | UH-90 Ibis |
 |---|---|---|
 | **Rank / price** | **3 / $40m** | 1 / $29.5m |
+| **Empty weight** | **7800 kg (the built-in jammer)** | 7300 kg |
 | **IR flares** | **x72** | x64 |
 | **Radar ECM** | **yes, as on the SAH-46 Chicane** | no |
 | **Capacitor** | **400kJ** | 250kJ |

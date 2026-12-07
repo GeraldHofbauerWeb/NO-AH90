@@ -86,6 +86,7 @@ namespace NOAH90.Game
                 Step("flares", () => Flares(prefab));
                 // Before the capacitor: its total counts the ECM's 100 kJ.
                 Step("ECM", () => Ecm(prefab, aircraft));
+                Step("empty weight", () => Mass(prefab));
                 Step("capacitor", () => Capacitor(prefab));
                 Step("laser designator", () => Laser(prefab));
                 Step("weapons", () => Weapons(prefab, def));
@@ -346,6 +347,23 @@ namespace NOAH90.Game
             jammer.aircraft = aircraft;
             Plugin.Log.LogInfo($"AH-90 ECM: \"{jammer.displayName}\" like the Chicane's, " +
                 Reflect.Describe(jammer, "capacitance", "powerUsage", "jammingIntensity"));
+        }
+
+        // Flight physics and the empty weight in the encyclopedia and the
+        // hangar all add up UnitPart.mass (as on the EA-12). The extra weight
+        // goes on the root part, where the jammer sits, close to the centre of
+        // gravity.
+        private static void Mass(GameObject prefab)
+        {
+            UnitPart part = prefab.GetComponent<UnitPart>()
+                ?? throw new InvalidOperationException("the UH-90 has no root part");
+            float before = prefab.GetComponentsInChildren<UnitPart>(true).Sum(p => p.mass);
+            part.mass += Ah90Spec.ExtraEmptyMassKg;
+            if (Mathf.Abs(before - Ah90Spec.Uh90EmptyMassKg) > 0.5f)
+                Plugin.Log.LogWarning($"AH-90 empty weight: the UH-90's parts weigh {Reflect.Format(before)} kg, 0.34.6 had " +
+                    $"{Reflect.Format(Ah90Spec.Uh90EmptyMassKg)} (game update?)");
+            Plugin.Log.LogInfo($"AH-90 empty weight: {Reflect.Format(before)} + {Reflect.Format(Ah90Spec.ExtraEmptyMassKg)} kg on the root part = " +
+                $"{Reflect.Format(before + Ah90Spec.ExtraEmptyMassKg)} kg");
         }
 
         // The HUD value is maxCharge plus what jammers add in their Awake. The

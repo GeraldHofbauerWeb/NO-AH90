@@ -34,6 +34,8 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   its `aircraft` field is pointed at the clone. It is a plain component; its Awake registers it with the
   countermeasures and adds its 100 kJ to the capacitor. The capacitor (`PowerSupply.maxCharge`) is set to 400 minus the
   jammers' capacitance, and `maxPower` comes from the Chicane (60; the HUD power bar is drawn power over maxPower).
+- **Empty weight (0.11.3):** +500 kg on the root part's `UnitPart.mass` (7300 → 7800 kg), as on the EA-12; physics, the
+  encyclopedia and the hangar all sum the part masses.
 - **Removed sets:** "Door guns" (0.1.0) and "Slingload Hook" (0.2.0) are removed from `WeaponManager.hardpointSets`, one
   after the other. Loadouts and `precludingHardpointSets` refer to sets by position, so they are renumbered (`SetIndex`).
   Their hardpoints get `Hardpoint.ShowPylon(false)` once, because the game only hides pylon models when it applies a

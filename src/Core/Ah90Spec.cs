@@ -28,5 +28,10 @@ namespace NOAH90.Core
         // The Ibis has 250 kJ and no ECM.
         public const float CapacitorKJ = 400f;
         public const int LaserTargets = 4;
+        // Empty weight over the UH-90's 7300 kg (the sum of its part masses,
+        // game files 0.34.6) for the built-in jammer (Seb, 2026-12-07, 0.11.3).
+        // Max weight stays.
+        public const float ExtraEmptyMassKg = 500f;
+        public const float Uh90EmptyMassKg = 7300f;
     }
 }

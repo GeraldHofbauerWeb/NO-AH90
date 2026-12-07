@@ -37,6 +37,14 @@ namespace NOAH90.Tests
             // The Chicane's: 300 kJ capacitor + 100 kJ from its Radar ECM (game files, 0.34.6).
             Assert.Equal(300f + 100f, Ah90Spec.CapacitorKJ);
         }
+
+        // Seb, 2026-12-07 (0.11.3): 500 kg over the UH-90 for the built-in jammer.
+        [Fact]
+        public void FiveHundredKilosHeavierThanTheUh90()
+        {
+            Assert.Equal(500f, Ah90Spec.ExtraEmptyMassKg);
+            Assert.Equal(7800f, Ah90Spec.Uh90EmptyMassKg + Ah90Spec.ExtraEmptyMassKg);
+        }
     }
 
     public class WeaponTableTests
