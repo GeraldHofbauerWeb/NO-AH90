@@ -175,8 +175,8 @@ namespace NOAH90.Tests
     // cannot hit the helicopter; 0.5.0: "Chin Turret" like the Chicane's,
     // 2000 rounds, the 0.4.0 position kept as the alternate; 0.6.0: ahead of
     // the nose gear well, no gear safety or stowing (vanilla again); 0.7.0:
-    // 30 cm forward and 18 cm down, under the small cockpit part; 0.8.0: 10 cm
-    // back and 5 cm up from there.
+    // 30 cm forward and 18 cm down, under the small cockpit part; 0.8.0/0.9.0:
+    // 10 cm back and 10 cm up from there.
     public class ChinTurretTests
     {
         private const float Precision = 1e-4f;
@@ -233,13 +233,15 @@ namespace NOAH90.Tests
         public void TheTunedSpotIsTheOneInUse()
         {
             Assert.Same(ChinTurret.Tuned, ChinTurret.Placement);
-            // 10 cm back and 5 cm up from 0.7.0, which still clipped slightly.
+            // 10 cm back and 10 cm up from 0.7.0 (0.8.0: 5 cm, 0.9.0: another 5 cm).
             Assert.Equal(ChinTurret.UnderCockpitPart.Z - 0.10f, ChinTurret.Tuned.Z, Precision);
-            Assert.Equal(ChinTurret.UnderCockpitPart.MountY + 0.05f, ChinTurret.Tuned.MountY, 2e-3f);
+            Assert.Equal(ChinTurret.UnderCockpitPart.MountY + 0.10f, ChinTurret.Tuned.MountY, 2e-3f);
+            // The top stays well below the cabin floor there (about -1.5).
+            Assert.True(ChinTurret.Tuned.MountY < ChinTurret.Tuned.CockpitInteriorLowY - 0.3f);
             Assert.True(ChinTurret.Tuned.FrontEdgeZ < 5.603f);
             Assert.True(ChinTurret.Tuned.RearEdgeZ > ChinTurret.GearWellLipZ + 0.15f);
-            // The cut into the cockpit part Seb accepted for this spot.
-            Assert.Equal(0.038f, ChinTurret.Tuned.MountY - ChinTurret.CockpitPartLowY, 2e-3f);
+            // How far the top reaches past the cockpit part's bottom.
+            Assert.Equal(0.088f, ChinTurret.Tuned.MountY - ChinTurret.CockpitPartLowY, 2e-3f);
         }
 
         [Fact]
@@ -286,8 +288,8 @@ namespace NOAH90.Tests
         [Fact]
         public void TheNumbersOfBothPlacements()
         {
-            Assert.Equal(-1.986f, ChinTurret.Tuned.MountY, Precision);
-            Assert.Equal(-2.633f, ChinTurret.Tuned.TurretBottomY, Precision);
+            Assert.Equal(-1.936f, ChinTurret.Tuned.MountY, Precision);
+            Assert.Equal(-2.583f, ChinTurret.Tuned.TurretBottomY, Precision);
             Assert.Equal(-2.036f, ChinTurret.UnderCockpitPart.MountY, Precision);
             Assert.Equal(-2.683f, ChinTurret.UnderCockpitPart.TurretBottomY, Precision);
             Assert.Equal(-1.856f, ChinTurret.AheadOfGearWell.MountY, Precision);
