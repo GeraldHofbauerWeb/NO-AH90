@@ -65,7 +65,7 @@ namespace NOAH90.Game
             // keep them through Resources.UnloadUnusedAssets.
             painted.hideFlags = HideFlags.DontUnloadUnusedAsset;
             def.mapIcon = painted;
-            Plugin.Log.LogInfo($"AH-90 icon: {source.name} with two pylon stubs (shape C2) in {body} -> {painted.name}");
+            Plugin.Log.LogInfo($"AH-90 icon: {source.name} with two pylon stubs (shape C1) in {body} -> {painted.name}");
         }
 
         // A readable copy of part of a texture: drawn into a temporary render

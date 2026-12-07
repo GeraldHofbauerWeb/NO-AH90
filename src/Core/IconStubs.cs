@@ -3,10 +3,11 @@ using System;
 namespace NOAH90.Core
 {
     // E4 (Seb, 2026-12-07): the AH-90's icon in the hangar and on the map is
-    // the UH-90's with a stub on each side for the fuselage pylons. Shape C2,
-    // picked by Seb from review pictures (0.12.1): 11 px out from the fuselage,
-    // front edge straight, outer front corner rounded (radius 4), rear edge
-    // swept back from row 37 at the tip to row 40.5 at the fuselage. The real
+    // the UH-90's with a stub on each side for the fuselage pylons. Shape C1,
+    // picked by Seb from review pictures (0.12.2; clearer at the game's icon
+    // size than 0.12.1's C2, which reached row 40.5): 11 px out from the
+    // fuselage, front edge straight, outer front corner rounded (radius 4),
+    // rear edge swept back from row 37 at the tip to row 39 at the fuselage. The real
     // pylon (game model projected into the icon) spans columns 47.7 to 53 and
     // rows 32.5 to 42; the stub is drawn larger so it reads at icon size.
     //
@@ -24,7 +25,7 @@ namespace NOAH90.Core
         public const float Reach = 54f;
         public const float Front = 30f;
         public const float RearAtTip = 37f;
-        public const float RearAtBody = 40.5f;
+        public const float RearAtBody = 39f;
         public const float FrontRadius = 4f;
         // Sub-pixel samples per axis for smooth edges.
         public const int Samples = 8;

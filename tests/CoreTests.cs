@@ -542,7 +542,8 @@ namespace NOAH90.Tests
         }
     }
 
-    // E4 (Seb, 2026-12-07): pylon stubs on the UH-90's icon, shape C2 (0.12.1).
+    // E4 (Seb, 2026-12-07): pylon stubs on the UH-90's icon, shape C1 (0.12.2;
+    // 0.12.1 had C2, rear 1.5 px longer at the fuselage).
     public class IconStubTests
     {
         [Fact]
@@ -558,14 +559,13 @@ namespace NOAH90.Tests
         [Fact]
         public void NoSeamAtTheFuselage()
         {
-            for (int y = 30; y <= 39; y++)
+            for (int y = 30; y <= 38; y++)
             {
                 Assert.Equal(1f, IconStubs.Coverage(52, y));
                 Assert.Equal(1f, IconStubs.Coverage(53, y));
                 Assert.Equal(1f, IconStubs.Coverage(75, y));
             }
-            Assert.Equal(0.5f, IconStubs.Coverage(52, 40), 3);
-            Assert.Equal(0f, IconStubs.Coverage(52, 41));
+            Assert.Equal(0f, IconStubs.Coverage(52, 39));
         }
 
         [Fact]
@@ -575,11 +575,13 @@ namespace NOAH90.Tests
             Assert.InRange(IconStubs.Coverage(41, 30), 0f, 0.5f);
             Assert.Equal(1f, IconStubs.Coverage(41, 34));
             Assert.Equal(1f, IconStubs.Coverage(45, 30));
-            // Rear edge: row 37 at the tip, 40.5 at the fuselage.
+            // Rear edge: row 37 at the tip, 39 at the fuselage (C1).
             Assert.Equal(37f, IconStubs.RearAt(IconStubs.Tip));
-            Assert.Equal(40.5f, IconStubs.RearAt(IconStubs.BodyEdge));
+            Assert.Equal(39f, IconStubs.RearAt(IconStubs.BodyEdge));
             Assert.Equal(0f, IconStubs.Coverage(42, 38));
-            Assert.True(IconStubs.Coverage(51, 39) > 0.9f);
+            Assert.Equal(0f, IconStubs.Coverage(45, 38));
+            Assert.True(IconStubs.Coverage(51, 38) > 0f);
+            Assert.Equal(1f, IconStubs.Coverage(51, 37));
         }
 
         [Fact]
