@@ -423,6 +423,11 @@ namespace NOAH90.Tests
             Assert.Equal("fuselage_L/AGMPanel_L", RotaryLauncher.LeftPanel);
             Assert.Equal("fuselage_R/slidingDoor_R", RotaryLauncher.RightDoor);
             Assert.Equal("fuselage_R/AGMPanel_R", RotaryLauncher.RightPanel);
+            // The parts LauncherDoors looks up by name, and their children.
+            Assert.Equal(("fuselage_L", "slidingDoor_L", "AGMPanel_L"),
+                (RotaryLauncher.LeftPart, RotaryLauncher.LeftDoorName, RotaryLauncher.LeftPanelName));
+            Assert.Equal(("fuselage_R", "slidingDoor_R", "AGMPanel_R"),
+                (RotaryLauncher.RightPart, RotaryLauncher.RightDoorName, RotaryLauncher.RightPanelName));
         }
 
         // The mirrored drum hides inside the original; the rear drums' chutes

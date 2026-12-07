@@ -62,14 +62,20 @@ namespace NOAH90.Core
         // end inside the hull wall (inner face about 1.18 to 1.26).
         public const float RearNarrow = 0.96f;
 
-        // The UH-90's side doors: the left one is swapped for the launcher
-        // panel through the hardpoint's pylon options, as on the UH-90's front
-        // bay; the right one by SideDoorSwap.
-        public const string LeftDoor = "fuselage_L/slidingDoor_L";
-        public const string LeftPanel = "fuselage_L/AGMPanel_L";
+        // The UH-90's side doors and the launcher panel that replaces the left
+        // one; the AH-90 gets a mirrored panel on the right. LauncherDoors
+        // swaps both while the launcher is fitted. Parts are looked up by name
+        // in the helicopter's part list: the game detaches them from the
+        // helicopter's hierarchy when it gives each its own rigidbody (hangar
+        // preview, the player's own aircraft); door and panel stay children.
+        public const string LeftPart = "fuselage_L";
         public const string RightPart = "fuselage_R";
-        public const string RightDoor = "fuselage_R/slidingDoor_R";
+        public const string LeftDoorName = "slidingDoor_L";
+        public const string LeftPanelName = "AGMPanel_L";
+        public const string RightDoorName = "slidingDoor_R";
         public const string RightPanelName = "AGMPanel_R";
+        public static string LeftPanel => LeftPart + "/" + LeftPanelName;
+        public static string RightDoor => RightPart + "/" + RightDoorName;
         public static string RightPanel => RightPart + "/" + RightPanelName;
 
         // A weapon station fires its weapons in the order of Weapon.priority

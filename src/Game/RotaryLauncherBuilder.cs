@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using HarmonyLib;
 using NOAH90.Core;
 using NuclearOption.SavedMission;
 using UnityEngine;
@@ -90,7 +89,7 @@ namespace NOAH90.Game
                 left[i].priority = RotaryLauncher.Priority(LauncherSide.Left, i);
                 right.Add(m);
             }
-            prefab.AddComponent<SideDoorSwap>();
+            prefab.AddComponent<LauncherDoors>();
 
             WeaponMount mount = Object.Instantiate(source);
             mount.name = RotaryLauncher.Key;
@@ -122,9 +121,9 @@ namespace NOAH90.Game
             return mount;
         }
 
-        // Renames the large cargo bay, offers the launcher there with the left
-        // panel swapped in like on the UH-90's front bay, adds the right panel
-        // and puts the launcher into the default and the AI loadouts.
+        // Renames the large cargo bay, offers the launcher there, adds the
+        // right panel and puts the launcher into the default and the AI
+        // loadouts. The doors are swapped by LauncherDoors on the launcher.
         internal static void MissionBay(GameObject prefab, AircraftDefinition def, WeaponMount launcher)
         {
             WeaponManager manager = prefab.GetComponentInChildren<WeaponManager>(true)
@@ -139,23 +138,7 @@ namespace NOAH90.Game
             set.name = RotaryLauncher.MissionBayName;
             set.weaponOptions = set.weaponOptions.Append(launcher).ToList();
 
-            // Left side: the hardpoint shows the first pylon option that fits
-            // the mount and hides the others (Hardpoint.ShowPylon). The UH-90's
-            // option list here has the sliding door for cargo; the launcher's
-            // entry after it shows the panel instead.
             Renderer leftPanel = Find(prefab, RotaryLauncher.LeftPanel);
-            Hardpoint hardpoint = set.hardpoints[0];
-            Type pylonType = AccessTools.Inner(typeof(Hardpoint), "HardpointPylon");
-            Array options = Reflect.Get<Array>(hardpoint, "pylonOptions") ?? Array.CreateInstance(pylonType, 0);
-            object entry = Activator.CreateInstance(pylonType);
-            Reflect.Set(entry, "cargo", false);
-            Reflect.Set(entry, "mount", launcher);
-            Reflect.Set(entry, "renderer", leftPanel);
-            Array extended = Array.CreateInstance(pylonType, options.Length + 1);
-            Array.Copy(options, extended, options.Length);
-            extended.SetValue(entry, options.Length);
-            Reflect.Set(hardpoint, "pylonOptions", extended);
-
             Renderer rightPanel = RightPanel(prefab, leftPanel);
 
             AircraftParameters p = def.aircraftParameters;
@@ -177,9 +160,8 @@ namespace NOAH90.Game
             }
 
             Plugin.Log.LogInfo($"AH-90 mission bay: set {mission} \"{set.name}\" (was \"{RotaryLauncher.CargoBaySet}\", excludes " +
-                $"[{string.Join(", ", set.precludingHardpointSets)}]) offers {set.weaponOptions.Count} entries; pylon options " +
-                $"{string.Join(", ", extended.Cast<object>().Select(o => Reflect.Describe(o, "cargo", "mount", "renderer")))}; " +
-                $"right panel {Inspector.PathOf(prefab, rightPanel.transform)} at {prefab.transform.InverseTransformPoint(rightPanel.transform.position).ToString("F3")} " +
+                $"[{string.Join(", ", set.precludingHardpointSets)}]) offers {set.weaponOptions.Count} entries; " +
+                $"left panel {Inspector.PathOf(prefab, leftPanel.transform)}, right panel {Inspector.PathOf(prefab, rightPanel.transform)} at {prefab.transform.InverseTransformPoint(rightPanel.transform.position).ToString("F3")} " +
                 $"scale {rightPanel.transform.localScale.ToString("F1")}; AI loadouts with the 24-round launcher: " +
                 $"{(changed.Count > 0 ? string.Join(", ", changed) : "none")}");
         }
@@ -199,7 +181,7 @@ namespace NOAH90.Game
         }
 
         // The UH-90's left launcher panel mirrored onto the right side wall,
-        // hidden until a launcher is fitted (SideDoorSwap), and painted and
+        // hidden until a launcher is fitted (LauncherDoors), and painted and
         // damaged with the right wall like the door it covers.
         private static Renderer RightPanel(GameObject prefab, Renderer leftPanel)
         {

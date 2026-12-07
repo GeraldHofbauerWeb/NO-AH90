@@ -22,7 +22,7 @@ the shared code is copied on purpose (Gerry, 2026-12-06), a shared library can c
 | Path | What it is |
 |---|---|
 | `src/Core/` | No game or Unity dependency, so it is unit-tested: `Ah90Spec` (all AH-90 values, Seb's spec), `WeaponTable` (removed set, fuselage additions, `SetIndex` for renumbering), `ChinTurret`, `RotaryLauncher`, `FlareSplit`, `VersionTag` |
-| `src/Game/` | Game-dependent code: `Registry` (the hooks), `Builder` (the clone), `RotaryLauncherBuilder` (Mission Bay launcher), `SideDoorSwap`, `VanillaCheck`, `Inspector` (debug dump), `VersionTagPatch`, `Reflect` |
+| `src/Game/` | Game-dependent code: `Registry` (the hooks), `Builder` (the clone), `RotaryLauncherBuilder` (Mission Bay launcher), `LauncherDoors`, `VanillaCheck`, `Inspector` (debug dump), `VersionTagPatch`, `Reflect` |
 | `src/Plugin.cs` | Entry point. Applies the patches and logs the hooked methods at start ("Hooks: …") |
 | `tests/` | xUnit tests for `src/Core`, plus the source guard `PluginHasNoProcessFilter` |
 | `scripts/` | Build, packaging and local install (see below) |
@@ -70,10 +70,14 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   per section 0.5 % smaller around the drum axis (only its chute shows, on the right), a mirrored hatch and 12 mirrored
   missiles sliding right. The meshes are not readable at runtime, so whole copies are the only way. Launch order comes
   from `Weapon.priority` (`WeaponStation.SortWeapons`): right 100, 102, ..., left 101, 103, ...; the pylon racks'
-  AGM-48 have 0, so they share the station and go first. The left door is swapped by an extra `pylonOptions` entry on
-  the Mission Bay hardpoint (launcher shows `AGMPanel_L`, as on the Ibis's front bay). The right door belongs to no
-  hardpoint: the AH-90 gets `fuselage_R/AGMPanel_R` (mirrored panel, in `fuselage_R`'s damage/livery renderers), and the
-  `SideDoorSwap` component on the launcher hides `slidingDoor_R` and shows the panel while fitted. The mirrored hatch
+  AGM-48 have 0, so they share the station and go first. The AH-90 gets `fuselage_R/AGMPanel_R` (mirrored
+  `AGMPanel_L`, in `fuselage_R`'s damage/livery renderers). The `LauncherDoors` component on the launcher swaps both
+  sliding doors for the panels while the launcher is fitted, on `WeaponManager.OnWeaponsLoaded` (and in `Start`).
+  Two traps from 0.10.0: a `pylonOptions` entry on the Mission Bay hardpoint never shows, because the game applies sets
+  in order and the empty front bay after it calls `ShowPylon(false)`, which hides `AGMPanel_L` and switches its plug
+  `slidingDoor_L` back on (both bays own the same renderers; the Ibis works only because its front bay comes last).
+  And parts must be found through `Aircraft.partLookup`, not the hierarchy: `SetComplexPhysics` (hangar preview, the
+  player's own aircraft) gives every part its own rigidbody and detaches it (`AeroPart.CreateRB`). The mirrored hatch
   is in the mount's `ColorableMount.skinnableRenderers`. Default loadout and the AI "Gunship" get the launcher, front
   and rear bay empty. The UH-90's 12-round launcher stays in "Cargo Bay (Front)" (Seb).
 
