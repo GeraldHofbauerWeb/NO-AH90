@@ -92,15 +92,16 @@ namespace NOAH90.Core
         public const float CockpitPartLowY = -2.024f;
 
         // 0.8.0 (Seb, 2026-12-07): 0.7.0 still clipped slightly, so 10 cm back
-        // and 5 cm up; 0.9.0: still slight clipping, another 5 cm up. The top
+        // and 5 cm up; 0.9.0: still slight clipping, another 5 cm up; 0.9.1:
+        // 3 cm down again (Seb's fine-tuning). The top
         // now encloses the small cockpit part (a ring about 5 cm across at
         // y -2.0, below the cabin floor at about -1.5, so hardly visible);
         // the top stays about 0.4 m below that floor. Ground clearance about
-        // 0.19 m; rear edge 18 cm ahead of the gear well's lip.
+        // 0.16 m; rear edge 18 cm ahead of the gear well's lip.
         public static readonly TurretPlacement Tuned = new TurretPlacement
         {
-            Name = "tuned (0.9.0)", Z = 5.14f, HullUndersideY = -2.29f, Recess = 0.354f, CockpitInteriorLowY = -1.545f,
-            AcceptedCockpitPartCut = 0.088f,
+            Name = "tuned (0.9.1)", Z = 5.14f, HullUndersideY = -2.29f, Recess = 0.324f, CockpitInteriorLowY = -1.545f,
+            AcceptedCockpitPartCut = 0.058f,
         };
 
         // 0.7.0 (Seb, 2026-12-07): 0.6.0's spot kept the sensor clear, but the
