@@ -42,12 +42,13 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   0.2.0) and appends `FuselageAdditions`. The default loadout has `FuselageDefault` (AGM-48 x4) on both fuselage pylons;
   AI loadouts get `EcmPodReplacement` where the Ibis's carry the ECM pod. Keys are jsonKeys, not asset names
   (`AGM_heavy_double` is `AGM_heavyx2`); check new ones against the game log or the NO-Companion export.
-- **Chin turret (0.3.0 to 0.6.0, named like the Chicane's):** a new set "Chin Turret", inserted first in the menu
+- **Chin turret (0.3.0 to 0.7.0, named like the Chicane's):** a new set "Chin Turret", inserted first in the menu
   (other sets and their exclusions move up by one), with one `Hardpoint` built in code on a new empty GameObject under
-  the `nose` part. `ChinTurret.Placement` picks the position: `AheadOfGearWell` (0.6.0: z = 4.94, 0.45 m into the hull,
-  between a small cockpit part at z 5.145-5.194 and the nose gear well lip at z 4.759, clear of the sensor face of the
-  bulge under the cockpit at z 5.60) or `Alternate` (0.4.0's z = 5.60, 0.25 m; Seb wants it kept for a possible
-  revert). All arrays of the hardpoint are set (`pylonOptions` via reflection, `ShowPylon` walks it),
+  the `nose` part. `ChinTurret.Placement` picks the position: `UnderCockpitPart` (0.7.0: z = 5.24, 0.238 m into the
+  hull, top 1 cm below a small cockpit part at z 5.145-5.194 / y -2.024, about 0.09 m ground clearance, clear of the
+  nose gear hatch), `AheadOfGearWell` (0.6.0: z = 4.94, 0.45 m; sensor clear but clipped into the opening gear hatch)
+  or `Alternate` (0.4.0's z = 5.60, 0.25 m; covers the sensor face of the bulge under the cockpit at z 5.60; Seb wants
+  it kept for a possible revert). All arrays of the hardpoint are set (`pylonOptions` via reflection, `ShowPylon` walks it),
   `HardpointIndex = -1` (only the HUD pylon display uses it). The option `AH90_12.7mmRotaryTurret` is a copy of the
   VL-49's `12.7mmRotaryTurret` with its own prefab copy in storage: name "12.7mm Rotary Machine Gun", 2000 rounds
   (Gun.magazineCapacity; the mount's mass is what the gun really adds, 90 + 2000 x 0.12 kg), RCS 0.05,

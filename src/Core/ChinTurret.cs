@@ -88,6 +88,16 @@ namespace NOAH90.Core
         public const float CockpitPartFrontZ = 5.194f;
         public const float CockpitPartLowY = -2.024f;
 
+        // 0.7.0 (Seb, 2026-12-07): 0.6.0's spot kept the sensor clear, but the
+        // turret clipped into the opening nose gear hatch; 30 cm forward and
+        // 18 cm down. The small cockpit part now lies above the footprint, so
+        // the top stays 1 cm below it; ground clearance about 0.09 m (Seb
+        // accepted it). Rear edge 28 cm ahead of the gear well's lip.
+        public static readonly TurretPlacement UnderCockpitPart = new TurretPlacement
+        {
+            Name = "under the cockpit part", Z = 5.24f, HullUndersideY = -2.274f, Recess = 0.238f, CockpitInteriorLowY = -1.545f,
+        };
+
         // 0.6.0 (Seb, 2026-12-07: the sensor was still blocked at z 5.40):
         // 46 cm further back than 0.4.0, under the rear of the bulge, between
         // the small cockpit part (front edge 2 mm short of it) and the nose
@@ -107,8 +117,8 @@ namespace NOAH90.Core
             Name = "alternate (0.4.0)", Z = 5.60f, HullUndersideY = -2.192f, Recess = 0.25f, CockpitInteriorLowY = -1.923f,
         };
 
-        // The one the builder uses.
-        public static TurretPlacement Placement => AheadOfGearWell;
+        // The one the builder uses; the others are kept for a quick switch.
+        public static TurretPlacement Placement => UnderCockpitPart;
 
         // A per-set list (a loadout) with an entry for a set inserted at
         // `index`: missing entries are filled with the default first, so every

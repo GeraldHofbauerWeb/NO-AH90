@@ -174,13 +174,15 @@ namespace NOAH90.Tests
     // copy with the door gun's RCS, preselected; 0.4.0: first in the menu,
     // cannot hit the helicopter; 0.5.0: "Chin Turret" like the Chicane's,
     // 2000 rounds, the 0.4.0 position kept as the alternate; 0.6.0: ahead of
-    // the nose gear well, no gear safety or stowing (vanilla again).
+    // the nose gear well, no gear safety or stowing (vanilla again); 0.7.0:
+    // 30 cm forward and 18 cm down, under the small cockpit part.
     public class ChinTurretTests
     {
         private const float Precision = 1e-4f;
 
         public static IEnumerable<object[]> Placements()
         {
+            yield return new object[] { ChinTurret.UnderCockpitPart };
             yield return new object[] { ChinTurret.AheadOfGearWell };
             yield return new object[] { ChinTurret.Alternate };
         }
@@ -226,17 +228,26 @@ namespace NOAH90.Tests
         }
 
         [Fact]
-        public void AheadOfTheGearWellIsTheOneInUse()
+        public void UnderTheCockpitPartIsTheOneInUse()
         {
-            Assert.Same(ChinTurret.AheadOfGearWell, ChinTurret.Placement);
-            // Further back than 0.4.0 (kept as the alternate) and clear of the
-            // sensor face of the bulge, which the turret covered at z 5.40 and 5.60.
-            Assert.True(ChinTurret.AheadOfGearWell.Z < ChinTurret.Alternate.Z - 0.4f);
-            Assert.True(ChinTurret.AheadOfGearWell.FrontEdgeZ < ChinTurret.SensorFaceZ - 0.4f);
-            // Between the cockpit part and the gear well: front edge short of the
-            // part, rear edge at most a few centimetres past the well's lip.
+            Assert.Same(ChinTurret.UnderCockpitPart, ChinTurret.Placement);
+            // 30 cm forward of and 18 cm lower than 0.6.0, which clipped into
+            // the opening nose gear hatch.
+            Assert.Equal(ChinTurret.AheadOfGearWell.Z + 0.30f, ChinTurret.UnderCockpitPart.Z, Precision);
+            Assert.Equal(ChinTurret.AheadOfGearWell.MountY - 0.18f, ChinTurret.UnderCockpitPart.MountY, Precision);
+            Assert.True(ChinTurret.UnderCockpitPart.RearEdgeZ > ChinTurret.GearWellLipZ + 0.25f);
+            // Still behind 0.5.0's front edge (z 5.603), which blocked the sensor.
+            Assert.True(ChinTurret.UnderCockpitPart.FrontEdgeZ < 5.603f);
+            // The cockpit part lies above the footprint: the top stays below it.
+            Assert.True(ChinTurret.UnderCockpitPart.MountY < ChinTurret.CockpitPartLowY);
+        }
+
+        [Fact]
+        public void TheEarlierPlacementsStayAvailable()
+        {
             Assert.True(ChinTurret.AheadOfGearWell.FrontEdgeZ < ChinTurret.CockpitPartRearZ);
             Assert.True(ChinTurret.AheadOfGearWell.RearEdgeZ > ChinTurret.GearWellLipZ - 0.03f);
+            Assert.Equal(5.60f, ChinTurret.Alternate.Z, Precision);
         }
 
         [Theory]
@@ -251,15 +262,17 @@ namespace NOAH90.Tests
             Assert.True(p.RearEdgeZ > ChinTurret.CockpitPartFrontZ || p.FrontEdgeZ < ChinTurret.CockpitPartRearZ
                 || p.MountY <= ChinTurret.CockpitPartLowY);
             // Never in the way of the nose wheel, extended or retracted, and
-            // clear of the ground by at least what Seb accepted in 0.4.0.
+            // clear of the ground (Seb accepted about 0.09 m in 0.7.0).
             Assert.True(p.GapToNoseWheel > 0.25f);
             Assert.True(p.RearEdgeZ - ChinTurret.RetractedWheelFrontZ > 0.25f);
-            Assert.True(p.GroundClearance >= 0.18f);
+            Assert.True(p.GroundClearance >= 0.08f);
         }
 
         [Fact]
         public void TheNumbersOfBothPlacements()
         {
+            Assert.Equal(-2.036f, ChinTurret.UnderCockpitPart.MountY, Precision);
+            Assert.Equal(-2.683f, ChinTurret.UnderCockpitPart.TurretBottomY, Precision);
             Assert.Equal(-1.856f, ChinTurret.AheadOfGearWell.MountY, Precision);
             Assert.Equal(-2.503f, ChinTurret.AheadOfGearWell.TurretBottomY, Precision);
             Assert.True(ChinTurret.AheadOfGearWell.GroundClearance > 0.27f);
