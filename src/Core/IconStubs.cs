@@ -1,24 +1,72 @@
+using System;
+
 namespace NOAH90.Core
 {
-    // E4 (Seb, 2026-12-07, 0.12.0): the AH-90's icon in the hangar and on the
-    // map is the UH-90's with two short stubs beside the fuselage for the
-    // pylons. Seen from above the real pylons sit inside the hull outline, so
-    // the stubs are stylised. They sit at the narrow waist between the two
-    // blade crossings, where the pylons are (z about 0; icon rows 56 to 62).
-    // Pixel rectangles in the UH-90's 128 x 128 icon, top-left origin as an
-    // image viewer shows it: x0, y0 inclusive, x1, y1 exclusive.
+    // E4 (Seb, 2026-12-07): the AH-90's icon in the hangar and on the map is
+    // the UH-90's with a stub on each side for the fuselage pylons. Shape C2,
+    // picked by Seb from review pictures (0.12.1): 11 px out from the fuselage,
+    // front edge straight, outer front corner rounded (radius 4), rear edge
+    // swept back from row 37 at the tip to row 40.5 at the fuselage. The real
+    // pylon (game model projected into the icon) spans columns 47.7 to 53 and
+    // rows 32.5 to 42; the stub is drawn larger so it reads at icon size.
+    //
+    // Coordinates are continuous pixels of the UH-90's 128 x 128 icon,
+    // top-left origin as an image viewer shows it. The left stub is defined,
+    // the right one is its mirror image at x = 64 (the fuselage spans 52 to
+    // 76 there). The stub reaches 2 px into the fuselage: the fuselage's
+    // outline pixels are only partly bright and would show as a darker seam.
     public static class IconStubs
     {
         public const int IconSize = 128;
-        // The fuselage there spans columns 50 to 77 (game files, 0.34.6).
-        public const int BodyLeft = 50, BodyRight = 77;
-        public static readonly int[][] Rects =
-        {
-            new[] { 41, 57, 50, 63 },
-            new[] { 78, 57, 87, 63 },
-        };
+        public const float MirrorAxis = 64f;
+        public const float Tip = 41f;
+        public const float BodyEdge = 52f;
+        public const float Reach = 54f;
+        public const float Front = 30f;
+        public const float RearAtTip = 37f;
+        public const float RearAtBody = 40.5f;
+        public const float FrontRadius = 4f;
+        // Sub-pixel samples per axis for smooth edges.
+        public const int Samples = 8;
+        // Pixels that can be touched (image coordinates, x1 and y1 exclusive).
+        public const int X0 = 40, Y0 = 29, X1 = 89, Y1 = 42;
         // A pixel on the fuselage to take the stub colour from.
         public const int SampleX = 63, SampleY = 60;
+
+        public static float RearAt(float x)
+        {
+            if (x >= BodyEdge) return RearAtBody;
+            return RearAtTip + (RearAtBody - RearAtTip) * (x - Tip) / (BodyEdge - Tip);
+        }
+
+        // Whether a point lies on a stub.
+        public static bool Inside(float x, float y)
+        {
+            if (x >= MirrorAxis) x = 2 * MirrorAxis - x;
+            if (x < Tip || x > Reach || y < Front || y > RearAt(x)) return false;
+            float cx = Tip + FrontRadius, cy = Front + FrontRadius;
+            if (x < cx && y < cy)
+            {
+                float dx = x - cx, dy = y - cy;
+                if (dx * dx + dy * dy > FrontRadius * FrontRadius) return false;
+            }
+            return true;
+        }
+
+        // How much of a pixel the stubs cover, 0 to 1.
+        public static float Coverage(int px, int py)
+        {
+            if (px < X0 || px >= X1 || py < Y0 || py >= Y1) return 0f;
+            int hit = 0;
+            for (int i = 0; i < Samples; i++)
+                for (int j = 0; j < Samples; j++)
+                    if (Inside(px + (i + 0.5f) / Samples, py + (j + 0.5f) / Samples)) hit++;
+            return hit / (float)(Samples * Samples);
+        }
+
+        // The painted value of one colour channel: the brighter of the icon's
+        // own and the stub's, so the fuselage stays as it is.
+        public static float Blend(float existing, float stub, float coverage) => Math.Max(existing, stub * coverage);
 
         // Unity textures count rows from the bottom.
         public static int TextureRow(int imageRow, int height) => height - 1 - imageRow;

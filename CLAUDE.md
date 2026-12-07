@@ -39,9 +39,12 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
 - **Optical sensor (0.12.0):** the root `TargetDetector`'s `magnification` 1.5 → 2 (detection range = target visibility x
   magnification, capped at `visualRange` 10 km).
 - **Icon (E4, 0.12.0, `IconPainter`, `IconStubs`):** `UnitDefinition.mapIcon` is the hangar button and the map icon. The
-  UH-90's (128 px, DXT1, not readable) is copied through a `RenderTexture` + `ReadPixels`, two stubs are painted beside
-  the fuselage at the waist between the blade crossings, and the new sprite goes to the AH-90 only. Skipped without
-  graphics (server). No game art in the repo.
+  UH-90's (128 px, DXT1, no alpha: black is the background) is copied through a `RenderTexture` + `ReadPixels`, two
+  stubs are painted beside the fuselage, and the new sprite goes to the AH-90 only. Skipped without graphics (server).
+  No game art in the repo. Shape C2 (0.12.1), picked by Seb from review pictures: 11 px out, rows 30 to 37 at the tip
+  and 40.5 at the fuselage (swept rear), outer front corner radius 4, 2 px into the fuselage so its soft outline shows
+  no seam; painted as max(icon, grey x coverage). The real pylon projects to columns 47.7-53, rows 32.5-42 (0.12.0
+  had the stubs at the middle by mistake: the pylons sit at z 2.0-3.1, not 0).
 - **Gunner seats (E5, 0.12.0):** the door gunners' double seat with its posts is the last sub-mesh of `fuselage_F`
   (material `utilityHelo1_attachments`); the AH-90's renderer gets only the first three materials, so Unity skips it.
 - **Not done (E6, Seb: dropped for now):** opaque gunner windows. The window covers' pane is its own sub-mesh

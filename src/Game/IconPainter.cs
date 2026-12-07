@@ -36,11 +36,17 @@ namespace NOAH90.Game
             Texture2D copy = Copy(source.texture, area);
             Color body = copy.GetPixel(IconStubs.SampleX, IconStubs.TextureRow(IconStubs.SampleY, height));
             body.a = 1f;
-            foreach (int[] r in IconStubs.Rects)
+            for (int y = IconStubs.Y0; y < IconStubs.Y1; y++)
             {
-                for (int y = r[1]; y < r[3]; y++)
-                    for (int x = r[0]; x < r[2]; x++)
-                        copy.SetPixel(x, IconStubs.TextureRow(y, height), body);
+                for (int x = IconStubs.X0; x < IconStubs.X1; x++)
+                {
+                    float cover = IconStubs.Coverage(x, y);
+                    if (cover <= 0f) continue;
+                    int row = IconStubs.TextureRow(y, height);
+                    Color was = copy.GetPixel(x, row);
+                    copy.SetPixel(x, row, new Color(IconStubs.Blend(was.r, body.r, cover), IconStubs.Blend(was.g, body.g, cover),
+                        IconStubs.Blend(was.b, body.b, cover), Mathf.Max(was.a, cover)));
+                }
             }
             copy.Apply(false, false);
             // With DebugDump on, the painted icon goes next to the log to be looked at.
@@ -59,7 +65,7 @@ namespace NOAH90.Game
             // keep them through Resources.UnloadUnusedAssets.
             painted.hideFlags = HideFlags.DontUnloadUnusedAsset;
             def.mapIcon = painted;
-            Plugin.Log.LogInfo($"AH-90 icon: {source.name} with {IconStubs.Rects.Length} pylon stubs in {body} -> {painted.name}");
+            Plugin.Log.LogInfo($"AH-90 icon: {source.name} with two pylon stubs (shape C2) in {body} -> {painted.name}");
         }
 
         // A readable copy of part of a texture: drawn into a temporary render

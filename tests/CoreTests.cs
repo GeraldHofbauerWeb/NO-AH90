@@ -542,29 +542,68 @@ namespace NOAH90.Tests
         }
     }
 
-    // E4 (Seb, 2026-12-07, 0.12.0): pylon stubs on the UH-90's icon.
+    // E4 (Seb, 2026-12-07): pylon stubs on the UH-90's icon, shape C2 (0.12.1).
     public class IconStubTests
     {
         [Fact]
-        public void TwoStubsMirroredAtTheFuselage()
+        public void TheRightStubMirrorsTheLeft()
         {
-            Assert.Equal(2, IconStubs.Rects.Length);
-            int[] l = IconStubs.Rects[0], r = IconStubs.Rects[1];
-            // Mirror images about the fuselage's centre line (50 + 77) / 2.
-            Assert.Equal(IconStubs.BodyLeft + IconStubs.BodyRight + 1, l[2] + r[0]);
-            Assert.Equal(IconStubs.BodyLeft + IconStubs.BodyRight + 1, l[0] + r[2]);
-            Assert.Equal((l[1], l[3]), (r[1], r[3]));
-            // Touching the fuselage, outside it, inside the icon.
-            Assert.Equal(IconStubs.BodyLeft, l[2]);
-            Assert.Equal(IconStubs.BodyRight + 1, r[0]);
-            foreach (int[] rect in IconStubs.Rects)
+            for (int y = 0; y < IconStubs.IconSize; y++)
+                for (int x = 0; x < IconStubs.IconSize; x++)
+                    Assert.Equal(IconStubs.Coverage(x, y), IconStubs.Coverage(IconStubs.IconSize - 1 - x, y), 4);
+        }
+
+        // The fuselage outline pixels (column 52 left, 75 right) are only
+        // partly bright; the stubs cover them fully, so no darker seam.
+        [Fact]
+        public void NoSeamAtTheFuselage()
+        {
+            for (int y = 30; y <= 39; y++)
             {
-                Assert.InRange(rect[0], 0, IconStubs.IconSize);
-                Assert.InRange(rect[2], rect[0] + 1, IconStubs.IconSize);
-                // The narrow waist between the two blade crossings (rows 56 to 62).
-                Assert.InRange(rect[1], 56, 62);
-                Assert.InRange(rect[3], rect[1] + 1, 63);
+                Assert.Equal(1f, IconStubs.Coverage(52, y));
+                Assert.Equal(1f, IconStubs.Coverage(53, y));
+                Assert.Equal(1f, IconStubs.Coverage(75, y));
             }
+            Assert.Equal(0.5f, IconStubs.Coverage(52, 40), 3);
+            Assert.Equal(0f, IconStubs.Coverage(52, 41));
+        }
+
+        [Fact]
+        public void RoundedFrontTipAndSweptRear()
+        {
+            // Outer front corner rounded, the rest of the outer edge straight.
+            Assert.InRange(IconStubs.Coverage(41, 30), 0f, 0.5f);
+            Assert.Equal(1f, IconStubs.Coverage(41, 34));
+            Assert.Equal(1f, IconStubs.Coverage(45, 30));
+            // Rear edge: row 37 at the tip, 40.5 at the fuselage.
+            Assert.Equal(37f, IconStubs.RearAt(IconStubs.Tip));
+            Assert.Equal(40.5f, IconStubs.RearAt(IconStubs.BodyEdge));
+            Assert.Equal(0f, IconStubs.Coverage(42, 38));
+            Assert.True(IconStubs.Coverage(51, 39) > 0.9f);
+        }
+
+        [Fact]
+        public void NothingOutsideTheStubs()
+        {
+            for (int y = 0; y < IconStubs.IconSize; y++)
+            {
+                Assert.Equal(0f, IconStubs.Coverage(40, y));
+                Assert.Equal(0f, IconStubs.Coverage(54, y));
+                Assert.Equal(0f, IconStubs.Coverage(64, y));
+            }
+            for (int x = 0; x < IconStubs.IconSize; x++)
+            {
+                Assert.Equal(0f, IconStubs.Coverage(x, 29));
+                Assert.Equal(0f, IconStubs.Coverage(x, 41));
+            }
+        }
+
+        [Fact]
+        public void TheFuselageStaysAsItIs()
+        {
+            Assert.Equal(0.8f, IconStubs.Blend(0.8f, 0.8f, 1f));
+            Assert.Equal(0.8f, IconStubs.Blend(0.8f, 0.8f, 0.5f));
+            Assert.Equal(0.4f, IconStubs.Blend(0f, 0.8f, 0.5f), 4);
         }
 
         [Fact]
