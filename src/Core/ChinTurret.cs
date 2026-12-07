@@ -14,6 +14,9 @@ namespace NOAH90.Core
         public float HullUndersideY;
         public float Recess;
         public float CockpitInteriorLowY;
+        // How far the turret top may reach into the small cockpit part above
+        // it (0 = not at all); only where Seb accepted it after seeing it.
+        public float AcceptedCockpitPartCut;
 
         public float MountY => HullUndersideY + Recess;
         public float TurretBottomY => MountY - ChinTurret.TurretDepth;
@@ -88,6 +91,16 @@ namespace NOAH90.Core
         public const float CockpitPartFrontZ = 5.194f;
         public const float CockpitPartLowY = -2.024f;
 
+        // 0.8.0 (Seb, 2026-12-07): 0.7.0 still clipped slightly; 10 cm back and
+        // 5 cm up. The top now reaches about 3.8 cm into the small cockpit part
+        // above it (Seb asked for this spot after seeing 0.7.0); ground
+        // clearance about 0.14 m; rear edge 18 cm ahead of the gear well's lip.
+        public static readonly TurretPlacement Tuned = new TurretPlacement
+        {
+            Name = "tuned (0.8.0)", Z = 5.14f, HullUndersideY = -2.29f, Recess = 0.304f, CockpitInteriorLowY = -1.545f,
+            AcceptedCockpitPartCut = 0.038f,
+        };
+
         // 0.7.0 (Seb, 2026-12-07): 0.6.0's spot kept the sensor clear, but the
         // turret clipped into the opening nose gear hatch; 30 cm forward and
         // 18 cm down. The small cockpit part now lies above the footprint, so
@@ -118,7 +131,7 @@ namespace NOAH90.Core
         };
 
         // The one the builder uses; the others are kept for a quick switch.
-        public static TurretPlacement Placement => UnderCockpitPart;
+        public static TurretPlacement Placement => Tuned;
 
         // A per-set list (a loadout) with an entry for a set inserted at
         // `index`: missing entries are filled with the default first, so every
