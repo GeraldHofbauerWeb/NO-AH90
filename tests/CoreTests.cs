@@ -44,15 +44,35 @@ namespace NOAH90.Tests
         {
             Assert.StartsWith("The AH-90 grew out of the increasing demands placed on the Ibis", Ah90Spec.Description);
             Assert.EndsWith("while keeping parts commonality with the legacy platform.", Ah90Spec.Description);
+            // Seb's rewording of 0.12.0.
+            Assert.Contains("The Imp carries heavier ordnance, integrated ECM and accepts new modules", Ah90Spec.Description);
             Assert.DoesNotContain("  ", Ah90Spec.Description);
         }
 
-        // Seb, 2026-12-07 (0.11.3): 500 kg over the UH-90 for the built-in jammer.
+        // Seb, 2026-12-07: 500 kg over the UH-90 for the built-in jammer
+        // (0.11.3), 800 kg since 0.12.0.
         [Fact]
-        public void FiveHundredKilosHeavierThanTheUh90()
+        public void EightHundredKilosHeavierThanTheUh90()
         {
-            Assert.Equal(500f, Ah90Spec.ExtraEmptyMassKg);
-            Assert.Equal(7800f, Ah90Spec.Uh90EmptyMassKg + Ah90Spec.ExtraEmptyMassKg);
+            Assert.Equal(800f, Ah90Spec.ExtraEmptyMassKg);
+            Assert.Equal(8100f, Ah90Spec.Uh90EmptyMassKg + Ah90Spec.ExtraEmptyMassKg);
+        }
+
+        // Seb, 2026-12-07 (0.12.0): optical sensor 1.5 -> 2.
+        [Fact]
+        public void SeesFurther()
+        {
+            Assert.Equal(1.5f, Ah90Spec.Uh90Magnification);
+            Assert.Equal(2.0f, Ah90Spec.Magnification);
+        }
+
+        // E5: the door gunner seats are the cabin's last of four sub-meshes.
+        [Fact]
+        public void GunnerSeatsAreTheCabinsLastSubMesh()
+        {
+            Assert.Equal("fuelTank_F/fuselage_F", Ah90Spec.CabinPath);
+            Assert.Equal(4, Ah90Spec.CabinMaterials);
+            Assert.Equal("utilityHelo1_attachments", Ah90Spec.SeatMaterial);
         }
     }
 
@@ -71,7 +91,7 @@ namespace NOAH90.Tests
             Assert.Equal(new[]
             {
                 "AGM_heavyx2", "Rocket2_4Podx3", "RocketPod1_triple", "AShM1_single",
-                "AShM2_double", "IRMS1_triple", "AAM3_double",
+                "AShM2_double", "IRMS1_triple", "AAM3_double", "AGM_heavy_single", "AShM2_single",
             }, WeaponTable.FuselageAdditions);
         }
 
@@ -89,6 +109,8 @@ namespace NOAH90.Tests
                 "RocketPod1_triple", "AGM1_quad", "AGM_heavyx2", "Gunpod_25mm_flex", "IRMS1_triple",
                 "AIR-2_Genie_single", "AGM2_6Pod", "Rocket2_4Podx3",
                 "AShM1_single", "AShM2_double", "AAM3_double",
+                // AGM-68 x1 and AGM-99 x1 (game files, 0.34.6), 0.12.0.
+                "AGM_heavy_single", "AShM2_single",
             };
             foreach (string key in WeaponTable.FuselageAdditions) Assert.Contains(key, seen);
         }
@@ -107,8 +129,8 @@ namespace NOAH90.Tests
             List<string> options = WeaponTable.FuselageOptions(IbisFuselage);
             Assert.DoesNotContain("ECMPod1", options);
             Assert.Equal(IbisFuselage.Where(k => k != "ECMPod1").Concat(WeaponTable.FuselageAdditions), options);
-            // With the game's "empty" entry the menu shows 15.
-            Assert.Equal(14, options.Count);
+            // With the game's "empty" entry the menu shows 17.
+            Assert.Equal(16, options.Count);
             // AGM-48 x4 is off the pylons since 0.11.0 (Seb, 2026-12-07).
             Assert.DoesNotContain("AGM1_quad", options);
         }
@@ -247,10 +269,12 @@ namespace NOAH90.Tests
         [Fact]
         public void CannotHitTheHelicopter()
         {
-            // Everything of the helicopter lies behind or above the turret:
-            // the front half below the horizon is all it may cover.
-            Assert.InRange(ChinTurret.TraverseLimit, 1f, 90f);
-            Assert.True(ChinTurret.RearExclusionAngle >= 90f);
+            // Everything of the helicopter lies behind or above the turret.
+            // Up to 100 degrees to either side was checked against the hull
+            // meshes (0.12.0): the bullet path stays at least 0.34 m off the
+            // helicopter. The rear exclusion closes everything beyond.
+            Assert.InRange(ChinTurret.TraverseLimit, 1f, 100f);
+            Assert.True(ChinTurret.RearExclusionAngle >= 80f);
             Assert.True(ChinTurret.TraverseLimit + ChinTurret.RearExclusionAngle <= 180f);
         }
 
@@ -262,6 +286,31 @@ namespace NOAH90.Tests
         {
             Assert.Equal("turret_30mmHE_750", ChinTurret.PictureFrom);
             Assert.NotEqual(ChinTurret.SourceKey, ChinTurret.PictureFrom);
+        }
+
+        // Seb, 2026-12-07 (0.12.0): 10 degrees further back on both sides, and
+        // 10 degrees higher straight ahead by tilting the VL-49's cone.
+        [Fact]
+        public void TurnsFurtherBackAndAimsHigherAhead()
+        {
+            Assert.Equal(100f, ChinTurret.TraverseLimit);
+            Assert.Equal(80f, ChinTurret.RearExclusionAngle);
+            Assert.Equal(180f, ChinTurret.TraverseLimit + ChinTurret.RearExclusionAngle);
+            Assert.Equal(15f, ChinTurret.ConeTilt);
+            Assert.Equal(15f, ChinTurret.MaxElevation);
+        }
+
+        [Theory]
+        [InlineData(0f, 5f, 15f)]
+        [InlineData(30f, 4.33f, 13.06f)]
+        [InlineData(60f, 2.50f, 7.63f)]
+        [InlineData(90f, 0f, 0f)]
+        [InlineData(100f, -0.87f, -2.66f)]
+        public void UpwardLimitPerAngle(float azimuth, float vl49, float ah90)
+        {
+            Assert.Equal(vl49, ChinTurret.UpwardLimit(azimuth, ChinTurret.VanillaConeTilt), 2);
+            Assert.Equal(ah90, ChinTurret.UpwardLimit(azimuth), 2);
+            Assert.Equal(ChinTurret.UpwardLimit(-azimuth), ChinTurret.UpwardLimit(azimuth), 4);
         }
 
         // Seb, 2026-12-07 (0.11.0): 10 degrees less far down than the VL-49's -45.
@@ -490,6 +539,39 @@ namespace NOAH90.Tests
             Assert.InRange(RotaryLauncher.MirrorShrink, 0.99f, 0.999f);
             Assert.InRange(RotaryLauncher.MirrorShrinkLength, 0.99f, 0.999f);
             Assert.InRange(1.315f * RotaryLauncher.RearNarrow, 1.18f, 1.29f);
+        }
+    }
+
+    // E4 (Seb, 2026-12-07, 0.12.0): pylon stubs on the UH-90's icon.
+    public class IconStubTests
+    {
+        [Fact]
+        public void TwoStubsMirroredAtTheFuselage()
+        {
+            Assert.Equal(2, IconStubs.Rects.Length);
+            int[] l = IconStubs.Rects[0], r = IconStubs.Rects[1];
+            // Mirror images about the fuselage's centre line (50 + 77) / 2.
+            Assert.Equal(IconStubs.BodyLeft + IconStubs.BodyRight + 1, l[2] + r[0]);
+            Assert.Equal(IconStubs.BodyLeft + IconStubs.BodyRight + 1, l[0] + r[2]);
+            Assert.Equal((l[1], l[3]), (r[1], r[3]));
+            // Touching the fuselage, outside it, inside the icon.
+            Assert.Equal(IconStubs.BodyLeft, l[2]);
+            Assert.Equal(IconStubs.BodyRight + 1, r[0]);
+            foreach (int[] rect in IconStubs.Rects)
+            {
+                Assert.InRange(rect[0], 0, IconStubs.IconSize);
+                Assert.InRange(rect[2], rect[0] + 1, IconStubs.IconSize);
+                // The narrow waist between the two blade crossings (rows 56 to 62).
+                Assert.InRange(rect[1], 56, 62);
+                Assert.InRange(rect[3], rect[1] + 1, 63);
+            }
+        }
+
+        [Fact]
+        public void TextureRowsCountFromTheBottom()
+        {
+            Assert.Equal(127, IconStubs.TextureRow(0, 128));
+            Assert.Equal(0, IconStubs.TextureRow(127, 128));
         }
     }
 

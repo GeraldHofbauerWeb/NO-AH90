@@ -34,8 +34,19 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   its `aircraft` field is pointed at the clone. It is a plain component; its Awake registers it with the
   countermeasures and adds its 100 kJ to the capacitor. The capacitor (`PowerSupply.maxCharge`) is set to 400 minus the
   jammers' capacitance, and `maxPower` comes from the Chicane (60; the HUD power bar is drawn power over maxPower).
-- **Empty weight (0.11.3):** +500 kg on the root part's `UnitPart.mass` (7300 → 7800 kg), as on the EA-12; physics, the
-  encyclopedia and the hangar all sum the part masses.
+- **Empty weight (0.11.3, 0.12.0):** +800 kg on the root part's `UnitPart.mass` (7300 → 8100 kg; 500 in 0.11.x), as on
+  the EA-12; physics, the encyclopedia and the hangar all sum the part masses.
+- **Optical sensor (0.12.0):** the root `TargetDetector`'s `magnification` 1.5 → 2 (detection range = target visibility x
+  magnification, capped at `visualRange` 10 km).
+- **Icon (E4, 0.12.0, `IconPainter`, `IconStubs`):** `UnitDefinition.mapIcon` is the hangar button and the map icon. The
+  UH-90's (128 px, DXT1, not readable) is copied through a `RenderTexture` + `ReadPixels`, two stubs are painted beside
+  the fuselage at the waist between the blade crossings, and the new sprite goes to the AH-90 only. Skipped without
+  graphics (server). No game art in the repo.
+- **Gunner seats (E5, 0.12.0):** the door gunners' double seat with its posts is the last sub-mesh of `fuselage_F`
+  (material `utilityHelo1_attachments`); the AH-90's renderer gets only the first three materials, so Unity skips it.
+- **Not done (E6, Seb: dropped for now):** opaque gunner windows. The window covers' pane is its own sub-mesh
+  (`UtilityHelo1_glass`; slot 1 on L, 2 on R). Hull paint does not fit (the pane's UVs span most of the texture, and
+  liveries only reach a renderer's first material); `Matte_black` (as on the launcher panel) or a flat grey would.
 - **Removed sets:** "Door guns" (0.1.0) and "Slingload Hook" (0.2.0) are removed from `WeaponManager.hardpointSets`, one
   after the other. Loadouts and `precludingHardpointSets` refer to sets by position, so they are renumbered (`SetIndex`).
   Their hardpoints get `Hardpoint.ShowPylon(false)` once, because the game only hides pylon models when it applies a
@@ -58,7 +69,10 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   VL-49's `12.7mmRotaryTurret` with its own prefab copy in storage: name "12.7mm Rotary Machine Gun", 2000 rounds
   (Gun.magazineCapacity; the mount's mass is what the gun really adds, 90 + 2000 x 0.12 kg), RCS 0.05,
   `traverseRange` 90 plus an exclusion `FiringCone` around straight back (target choice skips it, aim stops at it),
-  `minElevation` -35 (VL-49 -45; 0.11.0). Mount and gun share one copy of the VL-49's `WeaponInfo` with the
+  `minElevation` -35 (VL-49 -45; 0.11.0). 0.12.0: traverse 100, rear exclusion 80, and the VL-49's own firing cone
+  (90° around an axis 5° forward of straight down, which is the real upward limit) tilted to 15° forward with
+  `maxElevation` 15: +15° ahead, 0° at the sides (`ChinTurret.UpwardLimit`). Barrel and bullet clearance were checked
+  against the hull meshes offline. Mount and gun share one copy of the VL-49's `WeaponInfo` with the
   Chicane chin gun's `weaponIcon` (menu 0.11.1, HUD 0.11.2; the menu reads `mount.info`, the HUD the station's, which is
   `gun.info`). Bullets carry `gun.info` and `Unit.RegisterHit` finds the station by `WeaponInfo`, so mount, gun and
   station must share the same copy.
@@ -115,7 +129,8 @@ The version lives only in `src/NOAH90.csproj` (`<Version>`).
 ## Checking a change in game
 
 - `DebugDump = true` in the BepInEx config writes the sensors, countermeasures, capacitor, laser, part masses and
-  weapon options of the UH-90, the Chicane and the finished AH-90 to the BepInEx log.
+  weapon options of the UH-90, the Chicane and the finished AH-90 to the BepInEx log. It also writes the painted icon to
+  `BepInEx/NO-AH90-icon.png`.
 - `VanillaCheck` snapshots the Ibis, the Chicane and the added mounts before the build and compares them afterwards.
   The log must say "Vanilla check passed".
 - Verify any claim about game mechanics in the decompiled game code before passing it to Seb or Gerry.

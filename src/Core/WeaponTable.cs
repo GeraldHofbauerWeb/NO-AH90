@@ -22,11 +22,12 @@ namespace NOAH90.Core
 
         // Added after the Ibis's own fuselage pylon options, in this order.
         // 0.1.0 and 0.2.0; AGM-48 x4 (AGM1_quad) was one of them until 0.11.0
-        // (Seb, 2026-12-07: taken off again).
+        // (Seb, 2026-12-07: taken off again). 0.12.0 (Seb): AGM-68 x1 and
+        // AGM-99 x1, the fighters' single pylon mounts.
         public static readonly string[] FuselageAdditions =
         {
             "AGM_heavyx2", "Rocket2_4Podx3", "RocketPod1_triple", "AShM1_single",
-            "AShM2_double", "IRMS1_triple", "AAM3_double",
+            "AShM2_double", "IRMS1_triple", "AAM3_double", "AGM_heavy_single", "AShM2_single",
         };
 
         // What the hangar preselects on the fuselage pylons, in the order of

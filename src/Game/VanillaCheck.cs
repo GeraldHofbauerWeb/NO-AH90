@@ -63,6 +63,7 @@ namespace NOAH90.Game
             sb.AppendLine(k + $"definition {def.name} \"{def.unitName}\" code={def.code} value={F(def.value)} mass={F(def.mass)} " +
                 $"index={((INetworkDefinition)def).LookupIndex}");
             sb.AppendLine(k + "description " + def.description);
+            sb.AppendLine(k + $"mapIcon {(def.mapIcon != null ? def.mapIcon.name : "none")}");
 
             AircraftParameters p = def.aircraftParameters;
             if (p != null)
@@ -104,7 +105,8 @@ namespace NOAH90.Game
                 sb.AppendLine(k + $"part {Inspector.PathOf(root, part.transform)}: mass={F(part.mass)}");
             // Hiding the AH-90's door gun pylons must not hide anything on the Ibis.
             Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
-            sb.AppendLine(k + $"renderers: {renderers.Count(r => r.enabled)} of {renderers.Length} enabled");
+            sb.AppendLine(k + $"renderers: {renderers.Count(r => r.enabled)} of {renderers.Length} enabled, " +
+                $"{renderers.Sum(r => r.sharedMaterials.Length)} materials");
 
             WeaponManager wm = root.GetComponentInChildren<WeaponManager>(true);
             if (wm != null && wm.hardpointSets != null)
@@ -142,7 +144,7 @@ namespace NOAH90.Game
             {
                 FiringCone[] cones = Reflect.Get<FiringCone[]>(turret, "firingCones") ?? new FiringCone[0];
                 sb.AppendLine($"{key} turret: {Reflect.Describe(turret, "traverseRange", "minElevation", "maxElevation", "manual")} " +
-                    $"cones=[{string.Join("; ", cones.Select(c => Reflect.Describe(c, "coneAngle", "exclusion")))}] " +
+                    $"cones=[{string.Join("; ", cones.Select(c => Reflect.Describe(c, "coneAngle", "exclusion") + " " + Reflect.Get<Transform>(c, "transform")?.localEulerAngles.ToString("F1")))}] " +
                     $"components={string.Join(",", m.prefab.GetComponentsInChildren<MonoBehaviour>(true).Select(b => b.GetType().Name))}");
             }
         }

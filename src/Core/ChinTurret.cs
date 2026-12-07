@@ -64,10 +64,37 @@ namespace NOAH90.Core
         // The copy cannot hit the helicopter (0.4.0): it turns at most this far
         // to either side of straight ahead (the VL-49's turns all the way
         // round), and a cone of this half-angle around straight back is closed
-        // to aiming and to choosing targets. Every part of the helicopter lies
-        // behind the turret or above it.
-        public const float TraverseLimit = 90f;
-        public const float RearExclusionAngle = 90f;
+        // to aiming and to choosing targets. 90/90 until 0.11.x; 0.12.0 (Seb,
+        // 2026-12-07): 10 degrees further back on both sides. Checked against
+        // the hull meshes: the barrel stays at least 5 cm off the hull, the
+        // bullet path at least 34 cm off the helicopter.
+        public const float TraverseLimit = 100f;
+        public const float RearExclusionAngle = 80f;
+
+        // How far up it aims. The VL-49's limit is its firing cone, not its
+        // maxElevation of 10: a cone of 90 degrees around an axis tilted 5
+        // degrees forward from straight down (game files, 0.34.6), so +5 ahead,
+        // 0 at the sides. 0.12.0 (Seb): the axis tilts 10 degrees further
+        // forward, so +15 ahead, tapering to 0 at the sides; maxElevation
+        // rises to 15 so the cone is the limit everywhere.
+        public const float VanillaConeAngle = 90f;
+        public const float VanillaConeTilt = 5f;
+        public const float ConeTiltIncrease = 10f;
+        public static float ConeTilt => VanillaConeTilt + ConeTiltIncrease;
+        public const float VanillaMaxElevation = 10f;
+        public const float MaxElevation = 15f;
+
+        // The highest elevation the cone allows at this angle off the nose
+        // (degrees): with a 90-degree cone around an axis tilted t forward from
+        // straight down, tan(elevation) = tan(t) * cos(azimuth).
+        public static float UpwardLimit(float azimuth, float tilt)
+        {
+            double t = tilt * System.Math.PI / 180.0, a = azimuth * System.Math.PI / 180.0;
+            float limit = (float)(System.Math.Atan(System.Math.Tan(t) * System.Math.Cos(a)) * 180.0 / System.Math.PI);
+            return System.Math.Min(limit, MaxElevation);
+        }
+
+        public static float UpwardLimit(float azimuth) => UpwardLimit(azimuth, ConeTilt);
         // It aims 10 degrees less far down than the VL-49's (Seb, 2026-12-07,
         // 0.11.0): minElevation -45 there (game files, 0.34.6), -35 here.
         // Turret.AimTurret clamps the aim at it; target choice only looks at

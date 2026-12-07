@@ -16,10 +16,11 @@ namespace NOAH90.Core
 
         public const string FullName = "AH-90 Imp";
         public const string ShortName = "AH-90";
-        // The encyclopedia text, Seb's (2026-12-07, 0.11.4).
+        // The encyclopedia text, Seb's (2026-12-07, 0.11.4; second sentence
+        // reworded by Seb in 0.12.0).
         public const string Description =
             "The AH-90 grew out of the increasing demands placed on the Ibis in combat missions, including naval operations. " +
-            "The Imp carries heavier ordnance and integrated ECM, and accepts new modules such as dual rotary AGM launchers, " +
+            "The Imp carries heavier ordnance, integrated ECM and accepts new modules such as dual rotary AGM launchers, " +
             "while keeping parts commonality with the legacy platform.";
 
         public const int Rank = 3;
@@ -31,10 +32,21 @@ namespace NOAH90.Core
         // The Ibis has 250 kJ and no ECM.
         public const float CapacitorKJ = 400f;
         public const int LaserTargets = 4;
+        // Optical sensor (the root TargetDetector): a target is detected out to
+        // its visibility x magnification, capped at the sensor's range. 1.5 on
+        // the UH-90 and the Chicane (game files, 0.34.6); 2.0 since 0.12.0 (Seb).
+        public const float Uh90Magnification = 1.5f;
+        public const float Magnification = 2.0f;
+        // E5 (Seb, 0.12.0): the cabin section whose last sub-mesh, under its own
+        // material, is the door gunners' double seat with its four posts (game
+        // files, 0.34.6). The AH-90 does not draw it.
+        public const string CabinPath = "fuelTank_F/fuselage_F";
+        public const int CabinMaterials = 4;
+        public const string SeatMaterial = "utilityHelo1_attachments";
         // Empty weight over the UH-90's 7300 kg (the sum of its part masses,
-        // game files 0.34.6) for the built-in jammer (Seb, 2026-12-07, 0.11.3).
-        // Max weight stays.
-        public const float ExtraEmptyMassKg = 500f;
+        // game files 0.34.6) for the built-in jammer (Seb, 2026-12-07): 500 kg
+        // in 0.11.3, 800 kg since 0.12.0. Max weight stays.
+        public const float ExtraEmptyMassKg = 800f;
         public const float Uh90EmptyMassKg = 7300f;
     }
 }

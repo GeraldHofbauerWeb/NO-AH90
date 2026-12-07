@@ -87,6 +87,9 @@ namespace NOAH90.Game
                 // Before the capacitor: its total counts the ECM's 100 kJ.
                 Step("ECM", () => Ecm(prefab, aircraft));
                 Step("empty weight", () => Mass(prefab));
+                Step("optical sensor", () => Sensor(prefab));
+                Step("gunner seats", () => GunnerSeats(prefab));
+                Step("icon", () => IconPainter.Paint(def));
                 Step("capacitor", () => Capacitor(prefab));
                 Step("laser designator", () => Laser(prefab));
                 Step("weapons", () => Weapons(prefab, def));
@@ -154,6 +157,7 @@ namespace NOAH90.Game
             Reflect.Set(cone, "coneAngle", ChinTurret.RearExclusionAngle);
             Reflect.Set(cone, "exclusion", true);
             FiringCone[] cones = Reflect.Get<FiringCone[]>(turret, "firingCones") ?? new FiringCone[0];
+            string upward = TiltUpwardCone(turret, cones);
             Reflect.Set(turret, "firingCones", cones.Append(cone).ToArray());
             // The gun's full load is magazineCapacity x (1 + magazines), and
             // the mount and every rearm take it from there (Gun.GetFullAmmo).
@@ -181,8 +185,35 @@ namespace NOAH90.Game
                 $"emptyMass={Reflect.Format(mount.emptyMass)} RCS={Reflect.Format(mount.RCS)} (VL-49: {Reflect.Format(source.RCS)}) " +
                 $"drag={Reflect.Format(mount.drag)} emptyDrag={Reflect.Format(mount.emptyDrag)} gearSafety={mount.GearSafety} (VL-49: {source.GearSafety}), " +
                 Reflect.Describe(turret, "traverseRange", "minElevation", "maxElevation") + $" (VL-49: minElevation={Reflect.Format(vanillaMin)}), firing cones {cones.Length} + rear exclusion " +
-                $"{Reflect.Format(ChinTurret.RearExclusionAngle)} deg");
+                $"{Reflect.Format(ChinTurret.RearExclusionAngle)} deg; {upward}");
             return mount;
+        }
+
+        // How far up the turret aims is set by the VL-49's firing cone around
+        // an axis just forward of straight down (Turret.AimTurret clamps the
+        // aim into it, AssessTargetPriority skips targets outside it). Tilting
+        // the axis forward raises the limit ahead and leaves the sides alone;
+        // maxElevation rises with it so the cone stays the limit. Only the
+        // AH-90's prefab copy is changed.
+        private static string TiltUpwardCone(Turret turret, FiringCone[] cones)
+        {
+            FiringCone[] open = cones.Where(c => !Reflect.Get<bool>(c, "exclusion")).ToArray();
+            if (open.Length != 1)
+                return $"upward limit unchanged ({open.Length} open cones, 0.34.6 had 1; game update?)";
+            Transform axis = Reflect.Get<Transform>(open[0], "transform");
+            float angle = Reflect.Get<float>(open[0], "coneAngle");
+            float tilt = 90f - axis.localEulerAngles.x;
+            if (Mathf.Abs(angle - ChinTurret.VanillaConeAngle) > 0.01f || Mathf.Abs(tilt - ChinTurret.VanillaConeTilt) > 0.1f)
+                return $"upward limit unchanged (cone {Reflect.Format(angle)} deg tilted {Reflect.Format(tilt)}, 0.34.6 had " +
+                    $"{Reflect.Format(ChinTurret.VanillaConeAngle)} and {Reflect.Format(ChinTurret.VanillaConeTilt)}; game update?)";
+            Vector3 e = axis.localEulerAngles;
+            axis.localEulerAngles = new Vector3(90f - ChinTurret.ConeTilt, e.y, e.z);
+            float vanillaMax = Reflect.Get<float>(turret, "maxElevation");
+            Reflect.Set(turret, "maxElevation", ChinTurret.MaxElevation);
+            return $"upward cone tilted {Reflect.Format(tilt)} -> {Reflect.Format(ChinTurret.ConeTilt)} deg, maxElevation {Reflect.Format(vanillaMax)} -> " +
+                $"{Reflect.Format(ChinTurret.MaxElevation)}, up limit " + string.Join(", ", new[] { 0f, 30f, 60f, 90f, ChinTurret.TraverseLimit }
+                    .Select(a => $"{Reflect.Format(a)}: {ChinTurret.UpwardLimit(a, tilt).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}" +
+                        $"->{ChinTurret.UpwardLimit(a).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}"));
         }
 
         // The loadout menu shows the picture of the mount's WeaponInfo
@@ -364,6 +395,45 @@ namespace NOAH90.Game
                     $"{Reflect.Format(Ah90Spec.Uh90EmptyMassKg)} (game update?)");
             Plugin.Log.LogInfo($"AH-90 empty weight: {Reflect.Format(before)} + {Reflect.Format(Ah90Spec.ExtraEmptyMassKg)} kg on the root part = " +
                 $"{Reflect.Format(before + Ah90Spec.ExtraEmptyMassKg)} kg");
+        }
+
+        // The optical sensor on the root (an exact TargetDetector, not the
+        // radar): a target is detected out to its visibility x magnification
+        // (TargetDetector, Unit.LineOfSight), capped at its range.
+        private static void Sensor(GameObject prefab)
+        {
+            TargetDetector[] optical = prefab.GetComponents<TargetDetector>().Where(d => d.GetType() == typeof(TargetDetector)).ToArray();
+            if (optical.Length != 1) throw new InvalidOperationException($"the UH-90 has {optical.Length} optical sensors on its root, expected 1");
+            float before = Reflect.Get<float>(optical[0], "magnification");
+            if (Mathf.Abs(before - Ah90Spec.Uh90Magnification) > 0.01f)
+                Plugin.Log.LogWarning($"AH-90 optical sensor: the UH-90's magnification is {Reflect.Format(before)}, 0.34.6 had " +
+                    $"{Reflect.Format(Ah90Spec.Uh90Magnification)} (game update?)");
+            Reflect.Set(optical[0], "magnification", Ah90Spec.Magnification);
+            Plugin.Log.LogInfo($"AH-90 optical sensor: magnification {Reflect.Format(before)} -> {Reflect.Format(Ah90Spec.Magnification)}, " +
+                Reflect.Describe(optical[0], "visualRange"));
+        }
+
+        // E5: the door gunner seats (two back to back, with their four posts)
+        // are the last sub-mesh of the cabin section, under their own material.
+        // A renderer draws no sub-mesh it has no material for, so the AH-90's
+        // keeps the other three. Liveries and damage only use the first
+        // material (UnitPart.SetLivery, damageMaterial).
+        private static void GunnerSeats(GameObject prefab)
+        {
+            Transform cabin = prefab.transform.Find(Ah90Spec.CabinPath)
+                ?? throw new InvalidOperationException($"the UH-90 has no {Ah90Spec.CabinPath}");
+            MeshRenderer renderer = cabin.GetComponent<MeshRenderer>();
+            MeshFilter filter = cabin.GetComponent<MeshFilter>();
+            Material[] materials = renderer != null ? renderer.sharedMaterials : new Material[0];
+            int subMeshes = filter != null && filter.sharedMesh != null ? filter.sharedMesh.subMeshCount : 0;
+            if (materials.Length != Ah90Spec.CabinMaterials || subMeshes != Ah90Spec.CabinMaterials
+                || materials[materials.Length - 1] == null || materials[materials.Length - 1].name != Ah90Spec.SeatMaterial)
+                throw new InvalidOperationException($"{Ah90Spec.CabinPath} has {materials.Length} materials and {subMeshes} sub-meshes, last " +
+                    $"\"{(materials.Length > 0 && materials[materials.Length - 1] != null ? materials[materials.Length - 1].name : "none")}\" " +
+                    $"(0.34.6: {Ah90Spec.CabinMaterials}, last \"{Ah90Spec.SeatMaterial}\"; game update?)");
+            renderer.sharedMaterials = materials.Take(materials.Length - 1).ToArray();
+            Plugin.Log.LogInfo($"AH-90 gunner seats: {Ah90Spec.CabinPath} draws {renderer.sharedMaterials.Length} of {subMeshes} sub-meshes " +
+                $"(without \"{Ah90Spec.SeatMaterial}\")");
         }
 
         // The HUD value is maxCharge plus what jammers add in their Awake. The
