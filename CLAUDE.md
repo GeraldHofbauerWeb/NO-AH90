@@ -41,10 +41,14 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
 - **Icon (E4, 0.12.0, `IconPainter`, `IconStubs`):** `UnitDefinition.mapIcon` is the hangar button and the map icon. The
   UH-90's (128 px, DXT1, no alpha: black is the background) is copied through a `RenderTexture` + `ReadPixels`, two
   stubs are painted beside the fuselage, and the new sprite goes to the AH-90 only. Skipped without graphics (server).
-  No game art in the repo. Shape C1 (0.12.2; C2 with 40.5 in 0.12.1), picked by Seb from review pictures: 11 px out,
-  rows 30 to 37 at the tip and 39 at the fuselage (swept rear), outer front corner radius 4, 2 px into the fuselage so its soft outline shows
-  no seam; painted as max(icon, grey x coverage). The real pylon projects to columns 47.7-53, rows 32.5-42 (0.12.0
-  had the stubs at the middle by mistake: the pylons sit at z 2.0-3.1, not 0).
+  No game art in the repo. Shape C1v4 (0.13.1; C1 with rows 30 to 37/39 in 0.12.2, C2 with 40.5 in 0.12.1), picked by
+  Seb from review pictures: 11 px out, rows 28 to 37 at the tip and 39 at the fuselage (swept rear), outer front corner
+  radius 4, 2 px into the fuselage so its soft outline shows no seam; painted as max(icon, grey x coverage). C1v4 is C1
+  2 px longer at the rear and then 2 px forward; C1v2 (+3 px at the rear) left 2 px to the front rotor blade, C1v3 (+3,
+  3 px forward) started in row 27, where the fuselage beside it is 198 instead of 206. The real pylon projects to
+  columns 47.7-53, rows 32.5-42 (0.12.0 had the stubs at the middle by mistake: the pylons sit at z 2.0-3.1, not 0).
+  Review pictures are made offline: a Python copy of `IconStubs` painted onto the UH-90 icon
+  (`NO-Commander/data/mapassets/icons/mapIcon_utilityHelo1.png`) matches the game's debug PNG to 1/255.
 - **Gunner seats (E5, 0.12.0):** the door gunners' double seat with its posts is the last sub-mesh of `fuselage_F`
   (material `utilityHelo1_attachments`); the AH-90's renderer gets only the first three materials, so Unity skips it.
 - **Not done (E6, Seb: dropped for now):** opaque gunner windows. The window covers' pane is its own sub-mesh

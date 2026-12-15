@@ -3,9 +3,13 @@ using System;
 namespace NOAH90.Core
 {
     // E4 (Seb, 2026-12-07): the AH-90's icon in the hangar and on the map is
-    // the UH-90's with a stub on each side for the fuselage pylons. Shape C1,
-    // picked by Seb from review pictures (0.12.2; clearer at the game's icon
-    // size than 0.12.1's C2, which reached row 40.5): 11 px out from the
+    // the UH-90's with a stub on each side for the fuselage pylons. Shape
+    // C1v4, picked by Seb from review pictures (0.13.1): C1 (0.12.2) made
+    // 2 px longer at the rear and then moved 2 px forward, so the front edge
+    // is at row 28 instead of 30 and the rear stays where C1 had it. C1v2
+    // (+3 px at the rear) came within 2 px of the front rotor blade, C1v3
+    // (+3 px, 3 px forward) started in row 27, where the fuselage is a shade
+    // darker. 0.12.1 had C2 (rear row 40.5). 11 px out from the
     // fuselage, front edge straight, outer front corner rounded (radius 4),
     // rear edge swept back from row 37 at the tip to row 39 at the fuselage. The real
     // pylon (game model projected into the icon) spans columns 47.7 to 53 and
@@ -23,14 +27,14 @@ namespace NOAH90.Core
         public const float Tip = 41f;
         public const float BodyEdge = 52f;
         public const float Reach = 54f;
-        public const float Front = 30f;
+        public const float Front = 28f;
         public const float RearAtTip = 37f;
         public const float RearAtBody = 39f;
         public const float FrontRadius = 4f;
         // Sub-pixel samples per axis for smooth edges.
         public const int Samples = 8;
         // Pixels that can be touched (image coordinates, x1 and y1 exclusive).
-        public const int X0 = 40, Y0 = 29, X1 = 89, Y1 = 42;
+        public const int X0 = 40, Y0 = 27, X1 = 89, Y1 = 42;
         // A pixel on the fuselage to take the stub colour from.
         public const int SampleX = 63, SampleY = 60;
 

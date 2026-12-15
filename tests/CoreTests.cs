@@ -652,7 +652,7 @@ namespace NOAH90.Tests
         [Fact]
         public void NoSeamAtTheFuselage()
         {
-            for (int y = 30; y <= 38; y++)
+            for (int y = 28; y <= 38; y++)
             {
                 Assert.Equal(1f, IconStubs.Coverage(52, y));
                 Assert.Equal(1f, IconStubs.Coverage(53, y));
@@ -665,10 +665,10 @@ namespace NOAH90.Tests
         public void RoundedFrontTipAndSweptRear()
         {
             // Outer front corner rounded, the rest of the outer edge straight.
-            Assert.InRange(IconStubs.Coverage(41, 30), 0f, 0.5f);
-            Assert.Equal(1f, IconStubs.Coverage(41, 34));
-            Assert.Equal(1f, IconStubs.Coverage(45, 30));
-            // Rear edge: row 37 at the tip, 39 at the fuselage (C1).
+            Assert.InRange(IconStubs.Coverage(41, 28), 0f, 0.5f);
+            Assert.Equal(1f, IconStubs.Coverage(41, 32));
+            Assert.Equal(1f, IconStubs.Coverage(45, 28));
+            // Rear edge: row 37 at the tip, 39 at the fuselage (as on C1).
             Assert.Equal(37f, IconStubs.RearAt(IconStubs.Tip));
             Assert.Equal(39f, IconStubs.RearAt(IconStubs.BodyEdge));
             Assert.Equal(0f, IconStubs.Coverage(42, 38));
@@ -688,9 +688,25 @@ namespace NOAH90.Tests
             }
             for (int x = 0; x < IconStubs.IconSize; x++)
             {
-                Assert.Equal(0f, IconStubs.Coverage(x, 29));
+                Assert.Equal(0f, IconStubs.Coverage(x, 27));
                 Assert.Equal(0f, IconStubs.Coverage(x, 41));
             }
+        }
+
+        // Seb, 2026-12-15: C1v4 is C1 with 2 px more at the rear, moved 2 px
+        // forward. The outer edge is two rows longer, the rear edge and its
+        // soft pixels are C1's, and the front starts below row 27, where the
+        // fuselage beside the stub is a shade darker (198 of 206).
+        [Fact]
+        public void C1v4IsTwoRowsLongerAtTheFront()
+        {
+            Assert.Equal(28f, IconStubs.Front);
+            Assert.Equal((37f, 39f), (IconStubs.RearAtTip, IconStubs.RearAtBody));
+            for (int y = 28; y <= 36; y++) Assert.Equal(1f, IconStubs.Coverage(50, y));
+            // The straight part of the outer edge: rows 32 to 36 (C1: 34 to 36).
+            Assert.Equal(new[] { 32, 33, 34, 35, 36 },
+                Enumerable.Range(0, IconStubs.IconSize).Where(y => IconStubs.Coverage(41, y) == 1f));
+            Assert.True(IconStubs.Y0 <= 27);
         }
 
         [Fact]
