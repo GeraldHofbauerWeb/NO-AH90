@@ -21,8 +21,8 @@ the shared code is copied on purpose (Gerry, 2026-12-06), a shared library can c
 
 | Path | What it is |
 |---|---|
-| `src/Core/` | No game or Unity dependency, so it is unit-tested: `Ah90Spec` (all AH-90 values, Seb's spec), `WeaponTable` (removed set, fuselage additions, `SetIndex` for renumbering), `ChinTurret`, `RotaryLauncher`, `FlareSplit`, `VersionTag` |
-| `src/Game/` | Game-dependent code: `Registry` (the hooks), `Builder` (the clone), `RotaryLauncherBuilder` (Weapon Bay launcher), `LauncherDoors`, `VanillaCheck`, `Inspector` (debug dump), `VersionTagPatch`, `Reflect` |
+| `src/Core/` | No game or Unity dependency, so it is unit-tested: `Ah90Spec` (all AH-90 values, Seb's spec), `WeaponTable` (removed set, fuselage additions, the mod's own racks as `SwappedMount`, `MountMath` for RCS/drag/cost, `SetIndex` for renumbering), `ChinTurret`, `RotaryLauncher`, `FlareSplit`, `VersionTag` |
+| `src/Game/` | Game-dependent code: `Registry` (the hooks), `Builder` (the clone), `RotaryLauncherBuilder` (Weapon Bay launcher), `SwappedMountBuilder` (own racks, from the EA-12), `LauncherDoors`, `VanillaCheck`, `Inspector` (debug dump), `VersionTagPatch`, `Reflect` |
 | `src/Plugin.cs` | Entry point. Applies the patches and logs the hooked methods at start ("Hooks: …") |
 | `tests/` | xUnit tests for `src/Core`, plus the source guard `PluginHasNoProcessFilter` |
 | `scripts/` | Build, packaging and local install (see below) |
@@ -58,7 +58,23 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   0.2.0) and appends `FuselageAdditions`. The default loadout has `FuselageDefaults` on the fuselage pylons (0.10.0:
   IRM-S1 x3 left, AGR-18 Lynchpin x21 right; before that AGM-48 x4 on both); AI loadouts get `EcmPodReplacement`
   (0.11.0: Lynchpin x21) where the Ibis's carry the ECM pod. AGM-48 x4 (`AGM1_quad`) left the additions in 0.11.0. Keys are jsonKeys, not asset names
-  (`AGM_heavy_double` is `AGM_heavyx2`); check new ones against the game log or the NO-Companion export.
+  (`AGM_heavy_double` is `AGM_heavyx2`); check new ones against the game log or the NO-Companion export. 0.13.0 added
+  IRM-S2 x1 (`AAM3_single`), MMR-S3 x1 (`AAM1_single`) and AGM-48 x3 (`AGM1_triple`); the menu shows 21 entries (the
+  EA-12's wing pylons show 24 without scrolling). `FuselageAdditions` holds only the game's own mounts, because
+  `VanillaCheck` reads every key in it before the build: a mod key would be "missing" before and present after, a false
+  failure. The mod's own racks come from `WeaponTable.SwappedMounts` and are appended after the additions.
+- **Own racks (0.13.0, `SwappedMount`, `SwappedMountBuilder`):** the EA-12's runtime racks, copied: a game rack whose
+  rounds are replaced by another missile, each new round with the replaced round's position, rotation and rail settings.
+  Mass is the rack's `emptyMass` plus the missile's `massPerRound` per round; RCS and drag are the rack's empty values
+  plus what one round adds on `RoundValuesKey`; the price needs nothing of its own, since the game adds the rack's
+  `emptyCost` and the missile's `costPerRound` per round (`WeaponChecker.GetLoadoutFullValue`). Naming as on the EA-12:
+  `AH90_` + the missile's family from its game key + the count. The one rack so far is Eyeball Mk.II x3
+  (`AH90_AGM_scanner1_triple`) on the AGM-48 x3 rack (`AGM1_triple`), with that rack's own per-round values: Eyeball and
+  AGM-48 have the same numbers, and their double racks are alike in every value (RCS, drag, mass, cost, round
+  positions), so it carries the AGM-48 x3's 150 kg, RCS 0.012 (empty 0.002), drag 0.18 (empty 0.01) and cost 0.29
+  (game files, 0.34.6). The Eyeball model shares the AGM-48's origin and is 5 cm shorter at the nose, so no offset. The
+  own mounts are built before the weapons step and resolved there from `BuildResult.Mounts`, since `Registry` adds them
+  to the encyclopedia only after the build; they go after the turret and the launcher in the network index.
 - **Chin turret (0.3.0 to 0.9.1, named like the Chicane's):** a new set "Chin Turret", inserted first in the menu
   (other sets and their exclusions move up by one), with one `Hardpoint` built in code on a new empty GameObject under
   the `nose` part. `ChinTurret.Placement` picks the position: `Tuned` (0.9.1: z = 5.14, 0.324 m into the hull; the top

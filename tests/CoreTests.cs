@@ -92,6 +92,7 @@ namespace NOAH90.Tests
             {
                 "AGM_heavyx2", "Rocket2_4Podx3", "RocketPod1_triple", "AShM1_single",
                 "AShM2_double", "IRMS1_triple", "AAM3_double", "AGM_heavy_single", "AShM2_single",
+                "AAM3_single", "AAM1_single", "AGM1_triple",
             }, WeaponTable.FuselageAdditions);
         }
 
@@ -111,6 +112,9 @@ namespace NOAH90.Tests
                 "AShM1_single", "AShM2_double", "AAM3_double",
                 // AGM-68 x1 and AGM-99 x1 (game files, 0.34.6), 0.12.0.
                 "AGM_heavy_single", "AShM2_single",
+                // IRM-S2 x1, MMR-S3 x1, AGM-48 x3 (NO-Companion export and
+                // game files, 0.34.6), 0.13.0.
+                "AAM3_single", "AAM1_single", "AGM1_triple",
             };
             foreach (string key in WeaponTable.FuselageAdditions) Assert.Contains(key, seen);
         }
@@ -128,11 +132,50 @@ namespace NOAH90.Tests
         {
             List<string> options = WeaponTable.FuselageOptions(IbisFuselage);
             Assert.DoesNotContain("ECMPod1", options);
-            Assert.Equal(IbisFuselage.Where(k => k != "ECMPod1").Concat(WeaponTable.FuselageAdditions), options);
-            // With the game's "empty" entry the menu shows 17.
-            Assert.Equal(16, options.Count);
+            Assert.Equal(IbisFuselage.Where(k => k != "ECMPod1").Concat(WeaponTable.FuselageAdditions)
+                .Append("AH90_AGM_scanner1_triple"), options);
+            // With the game's "empty" entry the menu shows 21; the EA-12's
+            // wing pylons show 24 without scrolling.
+            Assert.Equal(20, options.Count);
             // AGM-48 x4 is off the pylons since 0.11.0 (Seb, 2026-12-07).
             Assert.DoesNotContain("AGM1_quad", options);
+        }
+
+        // Seb, 2026-12-15: Eyeball Mk.II x3 on the AGM-48 x3 rack, named like
+        // the EA-12's own racks (EA12_AShM3_double): prefix, the missile's
+        // family from the game key, the count.
+        [Fact]
+        public void EyeballTripleOnTheAgm48TripleRack()
+        {
+            SwappedMount eyeball = Assert.Single(WeaponTable.SwappedMounts);
+            Assert.Equal("AH90_AGM_scanner1_triple", eyeball.Key);
+            Assert.Equal(("AGM1_triple", "AGM_scanner1_double_compact", "AGM1_triple"),
+                (eyeball.RackKey, eyeball.MissileKey, eyeball.RoundValuesKey));
+            // One Eyeball per round of the rack, where the AGM-48 sat.
+            Assert.Equal(0, eyeball.Rounds);
+            Assert.Equal((0f, 0f, 0f), (eyeball.OutwardX, eyeball.Y, eyeball.Z));
+        }
+
+        // The vanilla check reads FuselageAdditions before the build, when the
+        // mod's own keys do not exist yet; they would show up as a change.
+        [Fact]
+        public void OwnRacksAreOfferedButNotAmongTheGamesAdditions()
+        {
+            foreach (SwappedMount m in WeaponTable.SwappedMounts)
+            {
+                Assert.StartsWith("AH90_", m.Key);
+                Assert.DoesNotContain(m.Key, WeaponTable.FuselageAdditions);
+                Assert.Contains(m.Key, WeaponTable.FuselageOptions(IbisFuselage));
+                foreach (string source in new[] { m.RackKey, m.MissileKey, m.RoundValuesKey })
+                    Assert.DoesNotContain("AH90_", source);
+            }
+        }
+
+        [Fact]
+        public void EveryOwnKeyIsUnique()
+        {
+            string[] own = WeaponTable.SwappedMounts.Select(m => m.Key).Append(ChinTurret.Key).Append(RotaryLauncher.Key).ToArray();
+            Assert.Equal(own.Length, own.Distinct().Count());
         }
 
         [Fact]
@@ -163,11 +206,61 @@ namespace NOAH90.Tests
         [Fact]
         public void NothingNuclear()
         {
-            foreach (string key in WeaponTable.FuselageAdditions.Concat(WeaponTable.FuselageDefaults).Append(RotaryLauncher.Key))
+            foreach (string key in WeaponTable.FuselageAdditions.Concat(WeaponTable.FuselageDefaults).Append(RotaryLauncher.Key)
+                         .Concat(WeaponTable.SwappedMounts.SelectMany(m => new[] { m.Key, m.RackKey, m.MissileKey })))
             {
                 foreach (string marker in new[] { "nuclear", "Nuke", "20kt", "Genie" })
                     Assert.DoesNotContain(marker, key, System.StringComparison.OrdinalIgnoreCase);
             }
+        }
+    }
+
+    public class MountMathTests
+    {
+        private const float Precision = 1e-6f;
+
+        [Fact]
+        public void PerRoundIsTheGamesFormula()
+        {
+            // (RCS - emptyRCS) / ammo, as WeaponMount.GetRCSPerRound.
+            Assert.Equal(0.004f, MountMath.PerRound(0.01f, 0.002f, 2), Precision);
+            Assert.Equal(0f, MountMath.PerRound(0.2f, 0.02f, 0));
+        }
+
+        // Game files (0.34.6): AGM1_triple has RCS 0.012 / empty 0.002, drag
+        // 0.18 / empty 0.01, empty mass 0 and empty cost 0.02. An Eyeball
+        // weighs 50 kg and costs 0.09, like an AGM-48.
+        [Fact]
+        public void EyeballTripleMatchesTheAgm48Triple()
+        {
+            Assert.Equal(0.012f, MountMath.Loaded(0.002f, MountMath.PerRound(0.012f, 0.002f, 3), 3), Precision);
+            Assert.Equal(0.18f, MountMath.Loaded(0.01f, MountMath.PerRound(0.18f, 0.01f, 3), 3), Precision);
+            Assert.Equal(150f, MountMath.Loaded(0f, 50f, 3), Precision);
+            Assert.Equal(0.29f, MountMath.Cost(0.02f, 0.09f, 3), Precision);
+        }
+
+        // The same values on the Eyeball's own double rack: what the game
+        // prices an Eyeball x2 at (0.04 + 2 x 0.09).
+        [Fact]
+        public void CostIsTheRackPlusEveryRound()
+        {
+            Assert.Equal(0.22f, MountMath.Cost(0.04f, 0.09f, 2), Precision);
+            Assert.Equal(0.01f, MountMath.Cost(0.01f, 0.18f, 0), Precision);
+        }
+
+        [Fact]
+        public void OutwardMovesAwayFromTheCentreLine()
+        {
+            Assert.Equal(0.3f, MountMath.Outward(0.2f, 0.1f), Precision);
+            Assert.Equal(-0.3f, MountMath.Outward(-0.2f, 0.1f), Precision);
+            Assert.Equal(0f, MountMath.Outward(0f, 0.1f));
+        }
+
+        [Fact]
+        public void CentreIsTheMeanOfTheRounds()
+        {
+            Assert.Equal(0f, MountMath.Centre(-0.239f, 0f, 0.239f), Precision);
+            Assert.Equal(0f, MountMath.Centre());
         }
     }
 

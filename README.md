@@ -17,7 +17,7 @@ The first version uses the Ibis model as it is. Changes to the model and the pyl
 | **Optical sensor** | **magnification 2, so it spots targets a third further out (up to 10 km)** | magnification 1.5 |
 | **Door guns** | **none, and no gunner seats in the cabin** | 12.7mm or 40mm grenade launcher |
 | **Slingload hook** | **none** | yes |
-| **Fuselage pylons** | **the Ibis options without the ECM pod, plus AGM_heavyx2, Rocket2_4Podx3, RocketPod1_triple, AShM1_single, AShM2_double, IRMS1_triple, AAM3_double, AGM_heavy_single (AGM-68) and AShM2_single (AGM-99)** | |
+| **Fuselage pylons** | **the Ibis options without the ECM pod, plus AGM_heavyx2, Rocket2_4Podx3, RocketPod1_triple, AShM1_single, AShM2_double, IRMS1_triple, AAM3_double, AGM_heavy_single (AGM-68), AShM2_single (AGM-99), AAM3_single (IRM-S2), AAM1_single (MMR-S3) and AGM1_triple (AGM-48 x3). Also Eyeball Mk.II x3, the AGM-48 x3 rack with three Eyeballs on it. It has the weight, price, radar signature and drag of the AGM-48 x3** | |
 | **Chin turret** | **12.7mm rotary machine gun as on the VL-49 Tarantula, 2000 rounds, with an AI gunner. First in the loadout menu. It turns up to 100° to either side and never towards the helicopter, aims up to 15° straight ahead (0° at the sides) and down to 35°** | none |
 | **Weapon Bay** | **the large cargo bay, renamed. It takes only a 24-round AGM-48 rotary launcher: the UH-90's launcher at twice the length, across the front and rear bays, with a hatch on both sides instead of the side doors. Launches alternate right, left, right, starting on the right** | "Cargo Bay"; the 12-round launcher fits the front bay and uses only the left door |
 | **Icon** | **the UH-90's with two pylon stubs, in the hangar and on the map** | |

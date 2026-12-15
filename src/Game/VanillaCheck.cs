@@ -11,8 +11,9 @@ namespace NOAH90.Game
     // Shows at every start that building the AH-90 leaves the game's own
     // aircraft and weapons alone. Everything the AH-90 is copied from or reads
     // values from (the UH-90, the Chicane, the added fuselage mounts, the
-    // VL-49's turret and the UH-90's rotary launcher) is written down before
-    // the build and compared after it.
+    // racks and missiles of the mod's own racks, the VL-49's turret and the
+    // UH-90's rotary launcher) is written down before the build and compared
+    // after it.
     internal static class VanillaCheck
     {
         private static readonly string[] AircraftKeys = { Ah90Spec.OriginalKey, Ah90Spec.EcmDonorKey };
@@ -24,7 +25,12 @@ namespace NOAH90.Game
             {
                 var sb = new StringBuilder();
                 foreach (string key in AircraftKeys) Aircraft(sb, key);
-                foreach (string key in WeaponTable.FuselageAdditions.Append(ChinTurret.SourceKey).Append(ChinTurret.PictureFrom).Append(RotaryLauncher.SourceKey)) Mount(sb, key);
+                // Never the mod's own keys: before the build they do not exist yet.
+                foreach (string key in WeaponTable.FuselageAdditions
+                             .Concat(WeaponTable.SwappedMounts.SelectMany(s => new[] { s.RackKey, s.MissileKey, s.RoundValuesKey }))
+                             .Append(ChinTurret.SourceKey).Append(ChinTurret.PictureFrom).Append(RotaryLauncher.SourceKey)
+                             .Distinct())
+                    Mount(sb, key);
                 return sb.ToString();
             }
             catch (Exception e)

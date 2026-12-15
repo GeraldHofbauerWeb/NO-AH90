@@ -59,6 +59,15 @@ namespace NOAH90.Game
                     result.Mounts.Add(launcher);
                     result.RestrictedWith[launcher.jsonKey] = new[] { RotaryLauncher.SourceKey };
                 }
+                // After the turret and the launcher, so their network indices
+                // stay where they were.
+                foreach (SwappedMount spec in WeaponTable.SwappedMounts)
+                {
+                    WeaponMount m = Swapped(spec);
+                    if (m == null) continue;
+                    result.Mounts.Add(m);
+                    result.RestrictedWith[m.jsonKey] = SwappedMountBuilder.SameMissile(m.info);
+                }
 
                 GameObject prefab = Object.Instantiate(original.unitPrefab, storage.transform, false);
                 prefab.name = Ah90Spec.JsonKey;
@@ -92,7 +101,7 @@ namespace NOAH90.Game
                 Step("icon", () => IconPainter.Paint(def));
                 Step("capacitor", () => Capacitor(prefab));
                 Step("laser designator", () => Laser(prefab));
-                Step("weapons", () => Weapons(prefab, def));
+                Step("weapons", () => Weapons(prefab, def, result.Mounts));
                 // Between the two: set positions as the weapons step left them.
                 if (launcher != null) Step("weapon bay", () => RotaryLauncherBuilder.MissionBay(prefab, def, launcher));
                 // After the weapons step: the set goes after the remaining ones.
@@ -250,6 +259,21 @@ namespace NOAH90.Game
             catch (Exception e)
             {
                 Plugin.Log.LogError($"AH-90 rotary launcher: {e.Message} (no 24-round launcher)");
+                return null;
+            }
+        }
+
+        // One of the mod's own racks. A failure leaves it out and logs why;
+        // the rest of the helicopter is still built.
+        private static WeaponMount Swapped(SwappedMount spec)
+        {
+            try
+            {
+                return SwappedMountBuilder.Mount(storage.transform, spec);
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"AH-90 mount {spec.Key}: {e.Message} (not created)");
                 return null;
             }
         }
@@ -461,11 +485,14 @@ namespace NOAH90.Game
             Plugin.Log.LogInfo("AH-90 laser designator: " + Reflect.Describe(laser, "maxTargets", "range"));
         }
 
-        private static void Weapons(GameObject prefab, AircraftDefinition def)
+        // `created` are the mod's own mounts: the encyclopedia gets them only
+        // after the build (Registry), so they are looked up here first.
+        private static void Weapons(GameObject prefab, AircraftDefinition def, List<WeaponMount> created)
         {
             WeaponManager manager = prefab.GetComponentInChildren<WeaponManager>(true)
                 ?? throw new InvalidOperationException("the UH-90 has no weapon manager");
             AircraftParameters p = def.aircraftParameters;
+            var own = created.ToDictionary(m => m.jsonKey);
 
             // First, so every position below is final.
             foreach (string name in WeaponTable.RemovedSets) RemoveSet(manager, p, name);
@@ -489,7 +516,8 @@ namespace NOAH90.Game
                 if (set.weaponOptions.Count > 0 && set.weaponOptions[0] == null) options.Add(null);
                 foreach (string key in WeaponTable.FuselageOptions(vanilla.Select(m => m.jsonKey)))
                 {
-                    WeaponMount mount = vanilla.FirstOrDefault(m => m.jsonKey == key) ?? Mount(key);
+                    WeaponMount mount = vanilla.FirstOrDefault(m => m.jsonKey == key)
+                        ?? (own.TryGetValue(key, out WeaponMount made) ? made : Mount(key));
                     if (mount != null) options.Add(mount);
                 }
                 set.weaponOptions = options;
