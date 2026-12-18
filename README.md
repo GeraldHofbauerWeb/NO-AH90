@@ -43,7 +43,7 @@ Install it through NOMM, the Nuclear Option Mod Manager. Without NOMM, download 
 
 ## Multiplayer
 
-Every player in a session needs the same version of this mod and the same other aircraft and weapon mods. The mod adds its tag to the game version (for example `0.34.6_NO-AH90-v0.1.0`), so the lobby list only shows lobbies with exactly the same mods, and joining any other lobby fails with "Incorrect version". A dedicated server needs the mod as well, in the same version as the players.
+Every player in a session needs the same version of this mod and the same other aircraft and weapon mods. The mod adds its tag to the game version (for example `0.35_NO-AH90-v0.14.0`), so the lobby list only shows lobbies with exactly the same mods, and joining any other lobby fails with "Incorrect version". A dedicated server needs the mod as well, in the same version as the players.
 
 ## If something is wrong
 
