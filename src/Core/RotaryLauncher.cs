@@ -48,8 +48,10 @@ namespace NOAH90.Core
         // pallets gone from it they are switched off (Seb, 0.11.0);
         // AircraftParameters.GetRandomStandardLoadout skips disabled ones.
         // Since game 0.35 the rule goes by content as well (AiLoadoutOff):
-        // 0.35 added "Repair", with a dozer in the large bay.
-        public static readonly string[] DisabledAiLoadouts = { "Vehicle Rearming", "Naval Rearming" };
+        // 0.35 added "Repair", with a dozer in the large bay. 0.35's new
+        // "Troops" (UH-90 launcher in front, troops in the rear bay) is off
+        // too (Seb, 2026-12-18), so "Gunship" is the AH-90's only AI loadout.
+        public static readonly string[] DisabledAiLoadouts = { "Vehicle Rearming", "Naval Rearming", "Troops" };
         public const string FrontBaySet = "Cargo Bay (Front)";
         public const string RearBaySet = "Cargo Bay (Rear)";
 

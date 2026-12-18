@@ -603,10 +603,11 @@ namespace NOAH90.Tests
 
         // The UH-90's AI loadouts with pallets in the large bay (game files,
         // 0.34.6); off since 0.11.0 (Seb), the bay no longer carries pallets.
+        // 0.35's "Troops" is off as well (Seb, 2026-12-18).
         [Fact]
-        public void TheSupplyRunsAreOff()
+        public void TheSupplyRunsAndTroopsAreOff()
         {
-            Assert.Equal(new[] { "Vehicle Rearming", "Naval Rearming" }, RotaryLauncher.DisabledAiLoadouts);
+            Assert.Equal(new[] { "Vehicle Rearming", "Naval Rearming", "Troops" }, RotaryLauncher.DisabledAiLoadouts);
             Assert.DoesNotContain("Gunship", RotaryLauncher.DisabledAiLoadouts);
         }
 
@@ -651,10 +652,11 @@ namespace NOAH90.Tests
         // The UH-90's AI loadouts in game 0.35 (game files), after door guns
         // and hook are gone, the ECM pod is replaced and the long launcher is
         // in. "Troops" and "Repair" are new in 0.35; "Vehicle Rearming" and
-        // "UGV Mixed" are already off in the game itself.
+        // "UGV Mixed" are already off in the game itself. "Troops" is off by
+        // name (Seb), "Repair" by its cargo in the Weapon Bay.
         [Theory]
         [InlineData("Gunship", "Gunpod_25mm_flex", RotaryLauncher.Key, null, null, false)]
-        [InlineData("Troops", "Gunpod_25mm_flex", RotaryLauncher.Key, null, null, false)]
+        [InlineData("Troops", "Gunpod_25mm_flex", RotaryLauncher.Key, null, null, true)]
         [InlineData("Vehicle Rearming", "IRMS1_double", "UnitCargo", null, null, true)]
         [InlineData("Naval Rearming", "IRMS1_double", "UnitCargo", null, null, true)]
         [InlineData("UGV Mixed", "IRMS1_double", null, "UnitCargo", "UnitCargo", false)]
@@ -666,13 +668,15 @@ namespace NOAH90.Tests
         }
 
         [Fact]
-        public void TroopsBecomeASecondGunship()
+        public void TroopsIsOff()
         {
             // 0.35's "Troops": the UH-90's launcher in front, eight troops in
-            // the rear bay. The Weapon Bay excludes the rear bay.
+            // the rear bay. Rebuilt like "Gunship" it would be a second Gunship
+            // without its troops; Seb switched it off instead (2026-12-18).
             var troops = new List<string> { "Gunpod_25mm_flex", "RocketPod1_triple", null, RotaryLauncher.SourceKey, "Troopsx8_UtilityHelo1_R" };
-            Assert.Equal(new[] { "Gunpod_25mm_flex", "RocketPod1_triple", RotaryLauncher.Key, null, null },
-                RotaryLauncher.WithLongLauncher(troops, k => k == RotaryLauncher.SourceKey, RotaryLauncher.Key, Mission, Front, Rear));
+            List<string> rebuilt = RotaryLauncher.WithLongLauncher(troops, k => k == RotaryLauncher.SourceKey, RotaryLauncher.Key, Mission, Front, Rear);
+            Assert.Equal(new[] { "Gunpod_25mm_flex", "RocketPod1_triple", RotaryLauncher.Key, null, null }, rebuilt);
+            Assert.True(RotaryLauncher.AiLoadoutOff("Troops", rebuilt, Mission, k => k == null || k == RotaryLauncher.Key));
         }
 
         [Fact]

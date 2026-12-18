@@ -112,7 +112,7 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   ("Vehicle Rearming", "Naval Rearming") get `StandardLoadout.disabled`, which `GetRandomStandardLoadout` skips. Since
   0.14.0 (game 0.35) this also goes by content (`RotaryLauncher.AiLoadoutOff`): any AI loadout with cargo in the large
   bay is switched off, which in 0.35 adds the new "Repair" (dozer); "Vehicle Rearming" and "UGV Mixed" are already off
-  in the game. In 0.35 the bays carry the generic `UnitCargo` mount (a cargo mount with its units) instead of pallets. The mount is a copy of the UH-90's `AGM1_rotaryLauncher_UtilityHelo1` with its own prefab in storage. That
+  in the game. 0.35's new "Troops" is switched off by name (Seb, 2026-12-18), so "Gunship" is the only AI loadout left. In 0.35 the bays carry the generic `UnitCargo` mount (a cargo mount with its units) instead of pallets. The mount is a copy of the UH-90's `AGM1_rotaryLauncher_UtilityHelo1` with its own prefab in storage. That
   launcher is one static drum mesh (1.78 m, chute box upper left), 12 `MountedMissile`s stacked 1 cm apart in the chute
   (they slide out left) and one `BayDoor` hatch; nothing turns. The copy moves it by the front bay's offset (0, -0.003,
   0.650), adds a second drum 1.78 m behind (4 % narrower so its chute ends inside the rear hull wall), a mirrored drum
@@ -128,8 +128,8 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   And parts must be found through `Aircraft.partLookup`, not the hierarchy: `SetComplexPhysics` (hangar preview, the
   player's own aircraft) gives every part its own rigidbody and detaches it (`AeroPart.CreateRB`). The mirrored hatch
   is in the mount's `ColorableMount.skinnableRenderers`. Default loadout and the AI "Gunship" get the launcher, front
-  and rear bay empty; so does 0.35's new AI "Troops" (UH-90 launcher in front, troops in the rear bay), which loses its
-  troops that way. The UH-90's 12-round launcher stays in "Cargo Bay (Front)" (Seb).
+  and rear bay empty; 0.35's new AI "Troops" (UH-90 launcher in front, troops in the rear bay) would become a second
+  Gunship without its troops that way, so it is switched off (Seb). The UH-90's 12-round launcher stays in "Cargo Bay (Front)" (Seb).
 - **Loadouts (game 0.35, mod 0.14.0, `Loadouts`):** a `Loadout` is `Loadout.mounts`, one `Loadout.Mount` per set.
   `Mount` is a read-only struct (empty, a weapon mount, or a cargo mount with its units; `default` is `Mount.Empty`), made
   with `Loadout.Mount.FromWeaponMountSafe`. `mounts` is built once from the serialized data and then always returns the
