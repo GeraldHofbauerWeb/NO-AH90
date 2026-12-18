@@ -340,19 +340,10 @@ namespace NOAH90.Game
             }
 
             // Every loadout gets an entry for the new set: the hangar default
-            // and the AI loadouts carry the turret, the empty loadout does not.
+            // and the AI loadouts carry the turret.
             AircraftParameters p = def.aircraftParameters;
-            WeaponMount preset = ChinTurret.FittedByDefault ? turret : null;
-            if (p.loadouts != null)
-            {
-                for (int i = 0; i < p.loadouts.Count; i++)
-                    p.loadouts[i].weapons = ChinTurret.Inserted(p.loadouts[i].weapons, before, at, i == 0 ? null : preset);
-            }
-            if (p.StandardLoadouts != null)
-            {
-                foreach (StandardLoadout standard in p.StandardLoadouts.Where(s => s.loadout != null))
-                    standard.loadout.weapons = ChinTurret.Inserted(standard.loadout.weapons, before, at, preset);
-            }
+            Loadout.Mount preset = ChinTurret.FittedByDefault ? Loadouts.Of(turret) : Loadout.Mount.Empty;
+            Loadouts.Change(p, mounts => ChinTurret.Inserted(mounts, before, at, preset));
             Plugin.Log.LogInfo($"AH-90 chin turret: set \"{set.name}\" {at} of {sets.Count}, placement \"{ChinTurret.Placement.Name}\" at {Inspector.PathOf(prefab, point.transform)}, " +
                 $"position {prefab.transform.InverseTransformPoint(point.transform.position).ToString("F3")} on part {part.name}, " +
                 $"turret bottom y={Reflect.Format(ChinTurret.Placement.TurretBottomY)}, {Reflect.Format(ChinTurret.Placement.GroundClearance)} m above the nose wheel's ground line, " +
@@ -401,7 +392,7 @@ namespace NOAH90.Game
             // CopySerialized also copied the Chicane's own aircraft reference.
             jammer.aircraft = aircraft;
             Plugin.Log.LogInfo($"AH-90 ECM: \"{jammer.displayName}\" like the Chicane's, " +
-                Reflect.Describe(jammer, "capacitance", "powerUsage", "jammingIntensity"));
+                Reflect.Describe(jammer, "capacitance", "powerUsage", "jammingIntensity", "extraGenPower"));
         }
 
         // Flight physics and the empty weight in the encyclopedia and the
@@ -523,26 +514,24 @@ namespace NOAH90.Game
                 set.weaponOptions = options;
             }
 
-            // loadouts[1] is what the hangar preselects until the player picks
-            // something for this helicopter (LoadoutSelector.LoadDefaults).
-            if (p.loadouts != null && p.loadouts.Count > 1)
+            // DefaultPlayerLoadout (0.34.6: loadouts[1]) is what the hangar
+            // preselects until the player picks something for this helicopter
+            // (LoadoutSelector.LoadDefaults).
+            if (p.DefaultPlayerLoadout != null)
             {
-                List<WeaponMount> weapons = p.loadouts[1].weapons;
-                foreach ((int index, int side) in fuselage.Where(f => f.Index < weapons.Count))
+                List<Loadout.Mount> mounts = p.DefaultPlayerLoadout.mounts.ToList();
+                foreach ((int index, int side) in fuselage.Where(f => f.Index < mounts.Count))
                 {
                     WeaponMount preset = Mount(WeaponTable.FuselageDefaults[side]);
-                    if (preset != null) weapons[index] = preset;
+                    if (preset != null) mounts[index] = Loadouts.Of(preset);
                 }
+                p.DefaultPlayerLoadout = Loadouts.New(mounts);
             }
-            WeaponMount replacement = Mount(WeaponTable.EcmPodReplacement);
-            foreach (Loadout loadout in (p.loadouts ?? new List<Loadout>()).Concat(
-                         (p.StandardLoadouts ?? new StandardLoadout[0]).Select(s => s.loadout)).Where(l => l?.weapons != null))
-            {
-                loadout.weapons = loadout.weapons
-                    .Select(m => m != null && WeaponTable.FuselageRemovals.Contains(m.jsonKey) ? replacement : m).ToList();
-            }
+            Loadout.Mount replacement = Loadouts.Of(Mount(WeaponTable.EcmPodReplacement));
+            Loadouts.Change(p, mounts => mounts.Select(m =>
+                !Loadouts.IsEmpty(m) && WeaponTable.FuselageRemovals.Contains(m.WeaponMount.jsonKey) ? replacement : m));
             Plugin.Log.LogInfo($"AH-90 weapons: fuselage pylons offer {manager.hardpointSets[fuselage.FirstOrDefault().Index].weaponOptions.Count} entries; " +
-                $"default loadout {Keys(p.loadouts != null && p.loadouts.Count > 1 ? p.loadouts[1].weapons : null)}");
+                $"default loadout {Loadouts.Keys(p.DefaultPlayerLoadout)}");
         }
 
         private static WeaponMount Mount(string key)
@@ -550,11 +539,6 @@ namespace NOAH90.Game
             if (Encyclopedia.WeaponLookup.TryGetValue(key, out WeaponMount mount) && mount != null) return mount;
             Plugin.Log.LogWarning($"AH-90 weapons: weapon mount {key} not found, left out");
             return null;
-        }
-
-        private static string Keys(IEnumerable<WeaponMount> mounts)
-        {
-            return mounts == null ? "none" : string.Join(", ", mounts.Select(m => m == null ? "-" : m.jsonKey));
         }
 
         // Takes a hardpoint set out of the menu. Its hardpoints stay on the
@@ -586,18 +570,7 @@ namespace NOAH90.Game
             }
             manager.hardpointSets = kept;
 
-            if (p.loadouts != null)
-            {
-                foreach (Loadout loadout in p.loadouts)
-                    loadout.weapons = SetIndex.Without(loadout.weapons, removed);
-            }
-            if (p.StandardLoadouts != null)
-            {
-                foreach (StandardLoadout standard in p.StandardLoadouts)
-                {
-                    if (standard.loadout != null) standard.loadout.weapons = SetIndex.Without(standard.loadout.weapons, removed);
-                }
-            }
+            Loadouts.Change(p, mounts => SetIndex.Without(mounts, removed));
             Plugin.Log.LogInfo($"AH-90 weapons: set \"{name}\" ({sets[removed].hardpoints.Count} hardpoints) removed, " +
                 $"{kept.Length} sets left: " + string.Join(", ", kept.Select(s => $"\"{s.name}\"")));
         }

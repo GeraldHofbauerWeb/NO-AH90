@@ -76,7 +76,7 @@ namespace NOAH90.Game
         private bool LauncherFitted()
         {
             return manager != null && manager.hardpointSets != null &&
-                manager.hardpointSets.Any(s => s != null && s.weaponMount != null && s.weaponMount.jsonKey == RotaryLauncher.Key);
+                manager.hardpointSets.Any(s => s != null && Loadouts.Carries(s.mount, RotaryLauncher.Key));
         }
 
         private static Renderer Child(Aircraft aircraft, string partName, string child)

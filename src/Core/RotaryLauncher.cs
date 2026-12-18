@@ -47,6 +47,8 @@ namespace NOAH90.Core
         // The UH-90's AI loadouts that carry pallets in the large bay. With the
         // pallets gone from it they are switched off (Seb, 0.11.0);
         // AircraftParameters.GetRandomStandardLoadout skips disabled ones.
+        // Since game 0.35 the rule goes by content as well (AiLoadoutOff):
+        // 0.35 added "Repair", with a dozer in the large bay.
         public static readonly string[] DisabledAiLoadouts = { "Vehicle Rearming", "Naval Rearming" };
         public const string FrontBaySet = "Cargo Bay (Front)";
         public const string RearBaySet = "Cargo Bay (Rear)";
@@ -123,6 +125,44 @@ namespace NOAH90.Core
             result[frontBay] = default;
             if (rearBay >= 0 && rearBay < result.Count) result[rearBay] = default;
             return result;
+        }
+
+        // The hangar default: the AH-90's launcher in the Weapon Bay and both
+        // small bays empty, since the Weapon Bay excludes them. `default` is an
+        // empty entry (null, or Loadout.Mount.Empty since game 0.35).
+        public static List<T> WithDefaultBays<T>(IReadOnlyList<T> loadout, T longLauncher, int missionBay, int frontBay, int rearBay)
+        {
+            var result = (loadout ?? new List<T>()).ToList();
+            if (missionBay >= 0 && missionBay < result.Count) result[missionBay] = longLauncher;
+            if (frontBay >= 0 && frontBay < result.Count) result[frontBay] = default;
+            if (rearBay >= 0 && rearBay < result.Count) result[rearBay] = default;
+            return result;
+        }
+
+        // An AI loadout's Weapon Bay entry once the bay offers only empty and
+        // the launcher: anything else, such as the UH-90's cargo (a cargo
+        // mount with its units since game 0.35), becomes empty.
+        public static List<T> WithoutUnoffered<T>(IReadOnlyList<T> loadout, int missionBay, System.Func<T, bool> offered)
+        {
+            var result = (loadout ?? new List<T>()).ToList();
+            if (CarriesUnoffered(result, missionBay, offered)) result[missionBay] = default;
+            return result;
+        }
+
+        public static bool CarriesUnoffered<T>(IReadOnlyList<T> loadout, int missionBay, System.Func<T, bool> offered)
+        {
+            return loadout != null && missionBay >= 0 && missionBay < loadout.Count && !offered(loadout[missionBay]);
+        }
+
+        // An AI loadout is switched off when it is one of the named supply
+        // runs or carries in the large bay what the Weapon Bay no longer
+        // offers (cargo): without it, the run has nothing left to do. In
+        // 0.34.6 both describe the same two loadouts; in 0.35 the content
+        // rule also takes "Repair" (a dozer in the large bay). Run it after
+        // WithLongLauncher, which puts the AH-90's launcher into the bay.
+        public static bool AiLoadoutOff<T>(string name, IReadOnlyList<T> loadout, int missionBay, System.Func<T, bool> offered)
+        {
+            return DisabledAiLoadouts.Contains(name) || CarriesUnoffered(loadout, missionBay, offered);
         }
     }
 }

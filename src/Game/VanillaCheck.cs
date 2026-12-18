@@ -75,15 +75,11 @@ namespace NOAH90.Game
             if (p != null)
             {
                 sb.AppendLine(k + $"parameters {p.name} \"{p.aircraftName}\" rank={p.rankRequired} standardLoadouts={p.StandardLoadouts?.Length}");
-                if (p.loadouts != null)
-                {
-                    for (int i = 0; i < p.loadouts.Count; i++)
-                        sb.AppendLine(k + $"loadout {i}: {Keys(p.loadouts[i].weapons)}");
-                }
+                sb.AppendLine(k + $"default loadout: {Loadouts.Keys(p.DefaultPlayerLoadout)}");
                 if (p.StandardLoadouts != null)
                 {
                     foreach (StandardLoadout s in p.StandardLoadouts)
-                        sb.AppendLine(k + $"standard loadout {s.Name}: {Keys(s.loadout?.weapons)}");
+                        sb.AppendLine(k + $"standard loadout {s.Name}{(s.disabled ? " (off)" : "")}: {Loadouts.Keys(s.loadout)}");
                 }
             }
 

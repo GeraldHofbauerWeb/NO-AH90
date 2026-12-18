@@ -633,6 +633,131 @@ namespace NOAH90.Tests
             Assert.InRange(RotaryLauncher.MirrorShrinkLength, 0.99f, 0.999f);
             Assert.InRange(1.315f * RotaryLauncher.RearNarrow, 1.18f, 1.29f);
         }
+
+        // Since game 0.35 the UH-90's large bay carries one cargo mount with
+        // its units; the Weapon Bay offers only empty and the launcher.
+        [Fact]
+        public void TheWeaponBayKeepsOnlyWhatItOffers()
+        {
+            System.Func<string, bool> offered = k => k == null || k == RotaryLauncher.Key;
+            var rearming = new List<string> { "IRMS1_double", "RocketPod1_triple", "UnitCargo", null, null };
+            Assert.Equal(new[] { "IRMS1_double", "RocketPod1_triple", null, null, null },
+                RotaryLauncher.WithoutUnoffered(rearming, Mission, offered));
+            var gunship = new List<string> { "Gunpod_25mm_flex", "RocketPod1_triple", RotaryLauncher.Key, null, null };
+            Assert.Equal(gunship, RotaryLauncher.WithoutUnoffered(gunship, Mission, offered));
+            Assert.Equal(new[] { "a" }, RotaryLauncher.WithoutUnoffered(new[] { "a" }, Mission, offered));
+        }
+
+        // The UH-90's AI loadouts in game 0.35 (game files), after door guns
+        // and hook are gone, the ECM pod is replaced and the long launcher is
+        // in. "Troops" and "Repair" are new in 0.35; "Vehicle Rearming" and
+        // "UGV Mixed" are already off in the game itself.
+        [Theory]
+        [InlineData("Gunship", "Gunpod_25mm_flex", RotaryLauncher.Key, null, null, false)]
+        [InlineData("Troops", "Gunpod_25mm_flex", RotaryLauncher.Key, null, null, false)]
+        [InlineData("Vehicle Rearming", "IRMS1_double", "UnitCargo", null, null, true)]
+        [InlineData("Naval Rearming", "IRMS1_double", "UnitCargo", null, null, true)]
+        [InlineData("UGV Mixed", "IRMS1_double", null, "UnitCargo", "UnitCargo", false)]
+        [InlineData("Repair", "IRMS1_double", "UnitCargo", null, null, true)]
+        public void AiLoadoutsWithCargoInTheWeaponBayAreOff(string name, string left, string bay, string front, string rear, bool off)
+        {
+            var loadout = new List<string> { left, "RocketPod1_triple", bay, front, rear };
+            Assert.Equal(off, RotaryLauncher.AiLoadoutOff(name, loadout, Mission, k => k == null || k == RotaryLauncher.Key));
+        }
+
+        [Fact]
+        public void TroopsBecomeASecondGunship()
+        {
+            // 0.35's "Troops": the UH-90's launcher in front, eight troops in
+            // the rear bay. The Weapon Bay excludes the rear bay.
+            var troops = new List<string> { "Gunpod_25mm_flex", "RocketPod1_triple", null, RotaryLauncher.SourceKey, "Troopsx8_UtilityHelo1_R" };
+            Assert.Equal(new[] { "Gunpod_25mm_flex", "RocketPod1_triple", RotaryLauncher.Key, null, null },
+                RotaryLauncher.WithLongLauncher(troops, k => k == RotaryLauncher.SourceKey, RotaryLauncher.Key, Mission, Front, Rear));
+        }
+
+        [Fact]
+        public void TheHangarDefaultGetsTheLauncherAndEmptySmallBays()
+        {
+            var ibis = new List<string> { "IRMS1_triple", "RocketPod1_triple", "UnitCargo", RotaryLauncher.SourceKey, "UGV1_grenadex1" };
+            Assert.Equal(new[] { "IRMS1_triple", "RocketPod1_triple", RotaryLauncher.Key, null, null },
+                RotaryLauncher.WithDefaultBays(ibis, RotaryLauncher.Key, Mission, Front, Rear));
+            // Sets the loadout does not reach stay out of it.
+            Assert.Equal(new[] { "a", "b", RotaryLauncher.Key }, RotaryLauncher.WithDefaultBays(new[] { "a", "b", "c" }, RotaryLauncher.Key, Mission, Front, Rear));
+            Assert.Empty(RotaryLauncher.WithDefaultBays<string>(null, RotaryLauncher.Key, Mission, Front, Rear));
+        }
+    }
+
+    // Since game 0.35 a loadout is a list of Loadout.Mount, a read-only struct
+    // whose default value is the empty mount (MountType.Empty, no weapon). The
+    // per-set helpers are generic; these run them with such a struct, so an
+    // empty entry is a default struct and not null.
+    public class MountListTests
+    {
+        private readonly struct TestMount
+        {
+            public readonly string Key;
+            public readonly string[] Units;
+
+            public TestMount(string key, params string[] units)
+            {
+                Key = key;
+                Units = units.Length > 0 ? units : null;
+            }
+
+            public override string ToString() => Key == null ? "-" : Units != null ? $"{Key}[{string.Join("+", Units)}]" : Key;
+        }
+
+        private static TestMount M(string key, params string[] units) => new TestMount(key, units);
+
+        private static string[] Text(IEnumerable<TestMount> mounts) => mounts.Select(m => m.ToString()).ToArray();
+
+        private const int Mission = 2, Front = 3, Rear = 4;
+
+        [Fact]
+        public void RemovedSetsTakeTheirMountsAlong()
+        {
+            var ibis = new[] { M("ECMPod1"), M("ATGM1_quad"), M("Turret_12.7mm_door"), M("UnitCargo", "UGV1"), M(RotaryLauncher.SourceKey), default, M("CargoHook") };
+            Assert.Equal(new[] { "ECMPod1", "ATGM1_quad", "UnitCargo[UGV1]", RotaryLauncher.SourceKey, "-" },
+                Text(SetIndex.Without(SetIndex.Without(ibis, 2), 5)));
+        }
+
+        [Fact]
+        public void ShortLoadoutsArePaddedWithEmptyMounts()
+        {
+            Assert.Equal(new[] { ChinTurret.Key, "a", "-", "-" }, Text(ChinTurret.Inserted(new[] { M("a") }, 3, 0, M(ChinTurret.Key))));
+            Assert.Equal(new[] { "-", "a", "b" }, Text(ChinTurret.Inserted(new[] { M("a"), M("b") }, 2, 0, default(TestMount))));
+        }
+
+        [Fact]
+        public void TheSmallBaysAreEmptiedWithEmptyMounts()
+        {
+            var gunship = new[] { M("Gunpod_25mm_flex"), M("RocketPod1_triple"), default, M(RotaryLauncher.SourceKey), M("UGV1_grenadex1") };
+            Assert.Equal(new[] { "Gunpod_25mm_flex", "RocketPod1_triple", RotaryLauncher.Key, "-", "-" },
+                Text(RotaryLauncher.WithLongLauncher(gunship, m => m.Key == RotaryLauncher.SourceKey, M(RotaryLauncher.Key), Mission, Front, Rear)));
+        }
+
+        [Fact]
+        public void CargoLeavesTheWeaponBay()
+        {
+            var rearming = new[] { M("IRMS1_double"), M("RocketPod1_triple"), M("UnitCargo", "Ammo", "Fuel"), default, default };
+            Assert.Equal(new[] { "IRMS1_double", "RocketPod1_triple", "-", "-", "-" },
+                Text(RotaryLauncher.WithoutUnoffered(rearming, Mission, m => m.Key == null || (m.Units == null && m.Key == RotaryLauncher.Key))));
+        }
+
+        // The steps the builder takes for the hangar default, in its order:
+        // door guns and hook out, fuselage presets, Weapon Bay, chin turret
+        // first. One mount per set, as WeaponManager.InitializeWeaponManager
+        // and LoadoutSelector.LoadDefaults expect.
+        [Fact]
+        public void TheHangarDefaultHasOneMountPerSet()
+        {
+            var ibis = new[] { M("ECMPod1"), M("ATGM1_quad"), M("Turret_12.7mm_door"), M("UnitCargo", "UGV1"), M(RotaryLauncher.SourceKey), M("UGV1_grenadex1"), M("CargoHook") };
+            List<TestMount> five = SetIndex.Without(SetIndex.Without(ibis, 2), 5);
+            for (int side = 0; side < WeaponTable.FuselageDefaults.Length; side++) five[side] = M(WeaponTable.FuselageDefaults[side]);
+            List<TestMount> bays = RotaryLauncher.WithDefaultBays(five, M(RotaryLauncher.Key), Mission, Front, Rear);
+            List<TestMount> six = ChinTurret.Inserted(bays, bays.Count, ChinTurret.SetPosition, M(ChinTurret.Key));
+            Assert.Equal(new[] { ChinTurret.Key, "IRMS1_triple", "RocketPod1_triple", RotaryLauncher.Key, "-", "-" }, Text(six));
+        }
     }
 
     // E4 (Seb, 2026-12-07): pylon stubs on the UH-90's icon, shape C1 (0.12.2;

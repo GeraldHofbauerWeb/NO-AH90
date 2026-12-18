@@ -22,7 +22,7 @@ the shared code is copied on purpose (Gerry, 2026-12-06), a shared library can c
 | Path | What it is |
 |---|---|
 | `src/Core/` | No game or Unity dependency, so it is unit-tested: `Ah90Spec` (all AH-90 values, Seb's spec), `WeaponTable` (removed set, fuselage additions, the mod's own racks as `SwappedMount`, `MountMath` for RCS/drag/cost, `SetIndex` for renumbering), `ChinTurret`, `RotaryLauncher`, `FlareSplit`, `VersionTag` |
-| `src/Game/` | Game-dependent code: `Registry` (the hooks), `Builder` (the clone), `RotaryLauncherBuilder` (Weapon Bay launcher), `SwappedMountBuilder` (own racks, from the EA-12), `LauncherDoors`, `VanillaCheck`, `Inspector` (debug dump), `VersionTagPatch`, `Reflect` |
+| `src/Game/` | Game-dependent code: `Registry` (the hooks), `Builder` (the clone), `Loadouts` (0.35 loadout lists), `RotaryLauncherBuilder` (Weapon Bay launcher), `SwappedMountBuilder` (own racks, from the EA-12), `LauncherDoors`, `VanillaCheck`, `Inspector` (debug dump), `VersionTagPatch`, `Reflect` |
 | `src/Plugin.cs` | Entry point. Applies the patches and logs the hooked methods at start ("Hooks: …") |
 | `tests/` | xUnit tests for `src/Core`, plus the source guard `PluginHasNoProcessFilter` |
 | `scripts/` | Build, packaging and local install (see below) |
@@ -34,6 +34,8 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   its `aircraft` field is pointed at the clone. It is a plain component; its Awake registers it with the
   countermeasures and adds its 100 kJ to the capacitor. The capacitor (`PowerSupply.maxCharge`) is set to 400 minus the
   jammers' capacitance, and `maxPower` comes from the Chicane (60; the HUD power bar is drawn power over maxPower).
+  Since game 0.35 the jammer's 100 kJ go to `PowerSupply.extraCapacitance` (full = maxCharge + extra, still 400) and
+  its `extraGenPower` to the charge rate; a spawn in the air starts at maxCharge (300), not at 400.
 - **Empty weight (0.11.3, 0.12.0):** +800 kg on the root part's `UnitPart.mass` (7300 → 8100 kg; 500 in 0.11.x), as on
   the EA-12; physics, the encyclopedia and the hangar all sum the part masses.
 - **Optical sensor (0.12.0):** the root `TargetDetector`'s `magnification` 1.5 → 2 (detection range = target visibility x
@@ -107,7 +109,10 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
 - **Weapon Bay and the 24-round launcher (0.10.0, `RotaryLauncher`, `RotaryLauncherBuilder`):** the Ibis's "Cargo Bay"
   (the large one, excludes front and rear) is renamed "Weapon Bay" ("Mission Bay" with the cargo kept in 0.10.x) and
   since 0.11.0 offers only empty and `AH90_AGM1_rotaryLauncherx24`. The AI loadouts that carried pallets there
-  ("Vehicle Rearming", "Naval Rearming") get `StandardLoadout.disabled`, which `GetRandomStandardLoadout` skips. The mount is a copy of the UH-90's `AGM1_rotaryLauncher_UtilityHelo1` with its own prefab in storage. That
+  ("Vehicle Rearming", "Naval Rearming") get `StandardLoadout.disabled`, which `GetRandomStandardLoadout` skips. Since
+  0.14.0 (game 0.35) this also goes by content (`RotaryLauncher.AiLoadoutOff`): any AI loadout with cargo in the large
+  bay is switched off, which in 0.35 adds the new "Repair" (dozer); "Vehicle Rearming" and "UGV Mixed" are already off
+  in the game. In 0.35 the bays carry the generic `UnitCargo` mount (a cargo mount with its units) instead of pallets. The mount is a copy of the UH-90's `AGM1_rotaryLauncher_UtilityHelo1` with its own prefab in storage. That
   launcher is one static drum mesh (1.78 m, chute box upper left), 12 `MountedMissile`s stacked 1 cm apart in the chute
   (they slide out left) and one `BayDoor` hatch; nothing turns. The copy moves it by the front bay's offset (0, -0.003,
   0.650), adds a second drum 1.78 m behind (4 % narrower so its chute ends inside the rear hull wall), a mirrored drum
@@ -123,15 +128,24 @@ How the changes are made (all verified in the decompiled game code, 0.34.6):
   And parts must be found through `Aircraft.partLookup`, not the hierarchy: `SetComplexPhysics` (hangar preview, the
   player's own aircraft) gives every part its own rigidbody and detaches it (`AeroPart.CreateRB`). The mirrored hatch
   is in the mount's `ColorableMount.skinnableRenderers`. Default loadout and the AI "Gunship" get the launcher, front
-  and rear bay empty. The UH-90's 12-round launcher stays in "Cargo Bay (Front)" (Seb).
+  and rear bay empty; so does 0.35's new AI "Troops" (UH-90 launcher in front, troops in the rear bay), which loses its
+  troops that way. The UH-90's 12-round launcher stays in "Cargo Bay (Front)" (Seb).
+- **Loadouts (game 0.35, mod 0.14.0, `Loadouts`):** a `Loadout` is `Loadout.mounts`, one `Loadout.Mount` per set.
+  `Mount` is a read-only struct (empty, a weapon mount, or a cargo mount with its units; `default` is `Mount.Empty`), made
+  with `Loadout.Mount.FromWeaponMountSafe`. `mounts` is built once from the serialized data and then always returns the
+  same list, so the builder never edits one: every change is a new `Loadout` (`Loadouts.Change`/`New`). The hangar
+  default is `AircraftParameters.DefaultPlayerLoadout` (0.34.6: `loadouts[1]`; the empty `loadouts[0]`, which the game
+  never read, is gone). `HardpointSet.weaponMount` is now `HardpointSet.mount`. The per-set helpers (`SetIndex.Without`,
+  `ChinTurret.Inserted`, `RotaryLauncher.WithLongLauncher`/`WithDefaultBays`/`WithoutUnoffered`) are generic, and the
+  tests run them with such a struct too.
 
 The plugin hooks exactly four methods: `Application.version` (getter), `Encyclopedia.AfterLoad`, `Hangar.Awake` and
 `FactionHQ.OnMissionLoad`. Every hook catches its own exceptions and reports them once through `Plugin.Fail`, so a
 problem in the mod never breaks the game's code path. Adding a hook needs a good reason.
 
 Prefab data (hardpoint sets, loadouts, countermeasures, capacitor) can be read offline from the game files with UnityPy
-(`resources.assets`, Unity 2022.3.62f2, with a typetree generator loaded from `Managed/`), so values do not need a game
-start.
+(`resources.assets`, Unity 2022.3.62f2 up to game 0.34.6, Unity 6000.3.28f1 since 0.35, with a typetree generator loaded
+from `Managed/`), so values do not need a game start.
 
 ## Build and install
 
@@ -163,7 +177,7 @@ The version lives only in `src/NOAH90.csproj` (`<Version>`).
 ## Multiplayer and the dedicated server
 
 - The mod appends `_NO-AH90-v<version>` to the game version. Every player and the server need the same build, and the
-  same other mods (with NO-RevokerECR: `0.34.6_NO-AH90-v…_NO-RevokerECR-v…`; NO-AH90 loads first, also in the network index).
+  same other mods (with NO-RevokerECR: `0.35_NO-AH90-v…_NO-RevokerECR-v…`; NO-AH90 loads first, also in the network index).
 - There is no `[BepInProcess]` filter, on purpose (the EA-12's 1.0.1 fix). A test guards against it coming back.
 - The io-main server gets the mod only with Gerry's OK and with 0 players. NO-Commander's `install.sh` only knows the
   EA-12 bundle so far; copy the NOMM folder into the instance's `BepInEx/plugins/` the same way (uid 1000, `.new` + `mv`).

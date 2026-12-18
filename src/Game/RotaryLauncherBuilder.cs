@@ -145,44 +145,41 @@ namespace NOAH90.Game
             Renderer rightPanel = RightPanel(prefab, leftPanel);
 
             AircraftParameters p = def.aircraftParameters;
-            Func<WeaponMount, bool> isSource = m => m != null && m.jsonKey == RotaryLauncher.SourceKey;
+            Loadout.Mount longLauncher = Loadouts.Of(launcher);
+            Func<Loadout.Mount, bool> isSource = m => Loadouts.Carries(m, RotaryLauncher.SourceKey);
+            // What the Weapon Bay offers: empty and the launcher. A cargo mount
+            // (the UH-90's cargo since game 0.35) never counts as offered.
+            Func<Loadout.Mount, bool> offered = m => Loadouts.IsEmpty(m) ||
+                (m.MountType == MountType.Weapon && set.weaponOptions.Contains(m.WeaponMount));
             var changed = new List<string>();
-            foreach (StandardLoadout standard in (p.StandardLoadouts ?? new StandardLoadout[0]).Where(s => s?.loadout?.weapons != null))
-            {
-                List<WeaponMount> before = standard.loadout.weapons;
-                standard.loadout.weapons = RotaryLauncher.WithLongLauncher(before, isSource, launcher, mission, front, rear);
-                if (!before.SequenceEqual(standard.loadout.weapons)) changed.Add(standard.Name);
-            }
-            // The supply loadouts carried pallets in this bay; they are off,
-            // and nothing the bay no longer offers stays in any AI loadout.
             var disabled = new List<string>();
-            foreach (StandardLoadout standard in (p.StandardLoadouts ?? new StandardLoadout[0]).Where(s => s?.loadout?.weapons != null))
+            foreach (StandardLoadout standard in Loadouts.Standard(p))
             {
-                List<WeaponMount> weapons = standard.loadout.weapons;
-                if (mission < weapons.Count && weapons[mission] != null && !set.weaponOptions.Contains(weapons[mission])) weapons[mission] = null;
-                if (RotaryLauncher.DisabledAiLoadouts.Contains(standard.Name))
+                string before = Loadouts.Keys(standard.loadout);
+                List<Loadout.Mount> mounts = RotaryLauncher.WithLongLauncher(standard.loadout.mounts, isSource, longLauncher, mission, front, rear);
+                if (Loadouts.Keys(mounts) != before) changed.Add(standard.Name);
+                // The supply runs carried cargo in this bay; they are off, and
+                // nothing the bay no longer offers stays in any AI loadout.
+                if (RotaryLauncher.AiLoadoutOff(standard.Name, mounts, mission, offered))
                 {
+                    if (!standard.disabled) disabled.Add(standard.Name);
                     standard.disabled = true;
-                    disabled.Add(standard.Name);
                 }
+                standard.loadout = Loadouts.New(RotaryLauncher.WithoutUnoffered(mounts, mission, offered));
             }
-            // loadouts[1] is the hangar default; loadouts[0] stays empty.
-            if (p.loadouts != null && p.loadouts.Count > 1 && p.loadouts[1].weapons != null)
-            {
-                List<WeaponMount> weapons = p.loadouts[1].weapons;
-                if (mission < weapons.Count) weapons[mission] = launcher;
-                if (front < weapons.Count) weapons[front] = null;
-                if (rear < weapons.Count) weapons[rear] = null;
-            }
+            // DefaultPlayerLoadout is the hangar default (0.34.6: loadouts[1];
+            // the empty loadouts[0] is gone in 0.35).
+            if (p.DefaultPlayerLoadout != null)
+                p.DefaultPlayerLoadout = Loadouts.New(RotaryLauncher.WithDefaultBays(p.DefaultPlayerLoadout.mounts, longLauncher, mission, front, rear));
 
             Plugin.Log.LogInfo($"AH-90 weapon bay: set {mission} \"{set.name}\" (was \"{RotaryLauncher.CargoBaySet}\", excludes " +
                 $"[{string.Join(", ", set.precludingHardpointSets)}]) offers {Keys(set.weaponOptions)} (removed: {removed}); " +
                 $"left panel {Inspector.PathOf(prefab, leftPanel.transform)}, right panel {Inspector.PathOf(prefab, rightPanel.transform)} at {prefab.transform.InverseTransformPoint(rightPanel.transform.position).ToString("F3")} " +
                 $"scale {rightPanel.transform.localScale.ToString("F1")}; AI loadouts with the 24-round launcher: " +
-                $"{(changed.Count > 0 ? string.Join(", ", changed) : "none")}; AI loadouts disabled: " +
+                $"{(changed.Count > 0 ? string.Join(", ", changed) : "none")}; AI loadouts switched off by the AH-90: " +
                 $"{(disabled.Count > 0 ? string.Join(", ", disabled) : "none")}; AI loadouts now: " +
-                string.Join(" | ", (p.StandardLoadouts ?? new StandardLoadout[0]).Where(s => s?.loadout?.weapons != null)
-                    .Select(s => $"{s.Name}{(s.disabled ? " (off)" : "")}: {Keys(s.loadout.weapons)}")));
+                string.Join(" | ", Loadouts.Standard(p).Select(s => $"{s.Name}{(s.disabled ? " (off)" : "")}: {Loadouts.Keys(s.loadout)}")) +
+                $"; default loadout {Loadouts.Keys(p.DefaultPlayerLoadout)}");
         }
 
         private static string Keys(IEnumerable<WeaponMount> mounts) =>

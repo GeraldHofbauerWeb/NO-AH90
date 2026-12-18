@@ -61,10 +61,8 @@ namespace NOAH90.Game
             }
             if (p != null)
             {
-                Plugin.Log.LogInfo($"[dump]   loadouts {p.loadouts?.Count}: " + string.Join(" | ",
-                    (p.loadouts ?? new System.Collections.Generic.List<NuclearOption.SavedMission.Loadout>())
-                    .Select(l => string.Join(", ", l.weapons.Select(m => m == null ? "-" : m.jsonKey)))) +
-                    $"; standardLoadouts {p.StandardLoadouts?.Length}");
+                Plugin.Log.LogInfo($"[dump]   default loadout: {Loadouts.Keys(p.DefaultPlayerLoadout)}; " +
+                    $"standardLoadouts {p.StandardLoadouts?.Length}");
             }
         }
 
